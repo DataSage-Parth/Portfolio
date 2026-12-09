@@ -1,8 +1,8 @@
 "use client";
-import {useState,useRef} from "react";import {projects} from "../data";
+import {useState,useRef,useEffect} from "react";
+import type {KeyboardEvent,ReactNode} from "react";
+import {projects} from "../data";
 const base=process.env.NEXT_PUBLIC_BASE_PATH||"",origin="https://datasage-parth.github.io/Portfolio";
-const endpoints=[["me","/me","Profile, skills and community"],["projects","/projects","Project index"],["project","/projects/{slug}","Individual project"],["achievements","/achievements","Awards"],["stats","/stats","Reported metrics and sources"]];
-function Code({value,highlight=false}:{value:string,highlight?:boolean}){const [status,setStatus]=useState("");return <div className="api-code"><button onClick={async()=>{try{await navigator.clipboard.writeText(value);setStatus("Copied")}catch{setStatus("Select text to copy")}}}>Copy</button><span role="status">{status}</span><pre tabIndex={0}>{highlight?value.split(/("(?:\\.|[^"\\])*"|\b(?:true|false|null|\d+)\b)/g).map((v,i)=><span key={i} className={v.startsWith('"')?"api-string":/^(true|false|null|\d)/.test(v)?"api-number":""}>{v}</span>):value}</pre></div>}
 type RecordValue=Record<string,unknown>;
 function isRecord(v:unknown):v is RecordValue{return v!==null&&typeof v==="object"&&!Array.isArray(v)}
 function label(k:string){return k.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/_/g," ").replace(/^./,c=>c.toUpperCase())}
@@ -17,13 +17,16 @@ function Human({v}:{v:unknown}){
  if(typeof v==="string"&&v.startsWith("https://"))return <a href={v}>{v}</a>;
  return <span>{v===""||v===null?"Not available":String(v)}</span>
 }
+
+type Shape={type?:string;description?:string;properties?:Record<string,Shape>;items?:Shape};
+function fields(s:Shape,p=""): {name:string;type:string;description:string}[]{return Object.entries(s.properties||{}).flatMap(([k,v])=>{const name=p+k;return [{name,type:v.type||"object",description:v.description||label(k)},...fields(v.items||v,name+(v.items?"[].":"."))]})}
+function Tabs({id,labels,value,change,children}:{id:string;labels:string[];value:string;change:(v:string)=>void;children:ReactNode}){function key(e:KeyboardEvent<HTMLButtonElement>,i:number){let n=i;if(e.key==="ArrowRight")n=(i+1)%labels.length;else if(e.key==="ArrowLeft")n=(i+labels.length-1)%labels.length;else if(e.key==="Home")n=0;else if(e.key==="End")n=labels.length-1;else return;e.preventDefault();change(labels[n]);document.getElementById(id+"-"+n)?.focus()}return <><div role="tablist" aria-label={id} className="api-language">{labels.map((l,i)=><button type="button" role="tab" id={id+"-"+i} aria-selected={value===l} aria-controls={id+"-panel"} tabIndex={value===l?0:-1} key={l} onKeyDown={e=>key(e,i)} onClick={()=>change(l)}>{l}</button>)}</div><div role="tabpanel" id={id+"-panel"} aria-labelledby={id+"-"+labels.indexOf(value)} tabIndex={0}>{children}</div></>}
+function Copy({value}:{value:string}){const [status,setStatus]=useState("");return <><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(value);setStatus("Copied")}catch{setStatus("Copy unavailable; select text")}}}>Copy</button><span role="status">{status}</span></>}
+function Tree({v,name,depth=0}:{v:unknown;name?:string;depth?:number}){const key=name!==undefined?<span className="api-key">{JSON.stringify(name)}: </span>:null;if(v!==null&&typeof v==="object"){const a=Array.isArray(v),entries=Object.entries(v);return <details open={depth<2&&entries.length<12}><summary>{key}{a?"[":"{"} {entries.length} entries {a?"]":"}"}</summary><div className="api-tree-indent">{entries.map(([k,x])=><Tree key={k} name={a?undefined:k} v={x} depth={depth+1}/>)}</div></details>}return <div>{key}<span className={typeof v==="string"?"api-string":typeof v==="boolean"?"api-bool":"api-number"}>{JSON.stringify(v)}</span></div>}
 type ResponseInfo={status:number;ms:number;bytes:number};
-export default function Explorer(){
- const [id,setId]=useState("me"),[slug,setSlug]=useState(projects[0].slug),[result,setResult]=useState<unknown>(null),[status,setStatus]=useState(""),[busy,setBusy]=useState(false),[info,setInfo]=useState<ResponseInfo|null>(null),[language,setLanguage]=useState("curl");
- const seq=useRef(0),controller=useRef<AbortController|null>(null);
- const e=endpoints.find(x=>x[0]===id)!;
- const path="/api/"+(id==="project"?"projects/"+slug:id)+".json",url=origin+path;
- function reset(){seq.current++;controller.current?.abort();setResult(null);setInfo(null);setStatus("");setBusy(false)}
+export const endpoints=[["me","/me","Profile, skills and community"],["projects","/projects","Project index"],["projects-slug","/projects/{slug}","Individual project"],["achievements","/achievements","Awards"],["stats","/stats","Reported metrics and sources"]];
+function Endpoint({entry,schemas}:{entry:string[];schemas:Record<string,Shape>}){const [id]=entry;const [slug,setSlug]=useState(projects[0].slug),[result,setResult]=useState<unknown>(null),[status,setStatus]=useState(""),[busy,setBusy]=useState(false),[info,setInfo]=useState<ResponseInfo|null>(null),[language,setLanguage]=useState("curl"),[view,setView]=useState("JSON");const seq=useRef(0),controller=useRef<AbortController|null>(null);const path="/api/"+(id==="projects-slug"?"projects/"+slug:id)+".json",url=origin+path;
+function reset(){seq.current++;controller.current?.abort();setResult(null);setInfo(null);setStatus("");setBusy(false)}
  async function run(){
   controller.current?.abort();const abort=new AbortController();controller.current=abort;const n=++seq.current;setBusy(true);setStatus("Loading…");setResult(null);setInfo(null);
   const start=performance.now();
@@ -31,13 +34,7 @@ export default function Explorer(){
   catch(e){if(n===seq.current)setStatus(e instanceof Error?e.message:"Request failed")}
   finally{if(n===seq.current)setBusy(false)}
  }
- const example=language==="curl"?'curl "'+url+'"':'const response = await fetch("'+url+'");\nif (!response.ok) throw new Error("HTTP " + response.status);\nconst data = await response.json();\nconsole.log(data);';
- return <div className="api-layout"><aside aria-label="Endpoints"><h2>Endpoints</h2>{endpoints.map(x=><button key={x[0]} aria-pressed={id===x[0]} onClick={()=>{reset();setId(x[0])}}><b>GET</b> {x[1]}</button>)}<a href={base+"/api/resume.json"} download="Parth_Sharma_Resume.json">Download résumé JSON ↓</a><a href={base+"/api/schema.json"}>Endpoint schemas ↗</a></aside>
- <section className="api-detail"><div className="api-request-head"><div><h2><span className="api-method">GET</span> {e[1]}</h2><p>{e[2]}</p></div><button type="button" className="button api-run" disabled={busy} onClick={run}>{busy?"Loading…":"Try it ↗"}</button></div>
- {id==="project"&&<label className="api-project-select">Project <select value={slug} onChange={e=>{reset();setSlug(e.target.value)}}>{projects.map(p=><option key={p.slug} value={p.slug}>{p.name}</option>)}</select></label>}
- <div className="api-url"><code>{url}</code><a href={base+path}>Raw JSON ↗</a></div>
- <div className="api-example-head"><h3>Request example</h3><div className="api-language" aria-label="Example language">{["curl","fetch"].map(l=><button key={l} type="button" aria-pressed={language===l} onClick={()=>setLanguage(l)}>{l}</button>)}</div></div><Code key={path+language} value={example}/>
- <div className="api-response-meta" role="status" aria-live="polite">{info&&<><span className={info.status>=200&&info.status<300?"api-ok":"api-error"}>HTTP {info.status}</span><span>{info.ms} ms</span><span>{info.bytes.toLocaleString("en-US")} B decoded body</span></>}{status&&<span>{status}</span>}</div>
- {result!==null&&<div className="api-results"><section className="api-response-panel"><h3>JSON response</h3><Code key={path+JSON.stringify(result)} value={JSON.stringify(result,null,2)} highlight/></section><section className="api-response-panel"><h3>Human-readable response</h3><div className="api-human-scroll" tabIndex={0} role="region" aria-label="Human-readable response"><Human v={result}/></div></section></div>}
- </section></div>
-}
+
+const example=language==="curl"?'curl "'+url+'"':'const response = await fetch("'+url+'");\nif (!response.ok) throw new Error("HTTP " + response.status);\nconst data = await response.json();';
+return <section id={id} className="api-endpoint"><div className="api-request-head"><div><h2><span className="api-method">GET</span> {entry[1]}</h2><p>{entry[2]}</p></div><button className="button api-run" type="button" disabled={busy} onClick={run}>{busy?"Loading…":"Try it"}</button></div>{id==="projects-slug"&&<><label>Project <select value={slug} onChange={e=>{reset();setSlug(e.target.value)}}>{projects.map(p=><option key={p.slug} value={p.slug}>{p.slug}</option>)}</select></label><details><summary>All project JSON links</summary>{projects.map(p=><p key={p.slug}><a href={base+"/api/projects/"+p.slug+".json"}>{p.slug}</a></p>)}</details></>}<div className="api-url"><code>{url}</code><a href={base+path}>Raw JSON ↗</a></div><Tabs id={id+"-request"} labels={["curl","fetch"]} value={language} change={setLanguage}><div className="api-code"><Copy key={example} value={example}/><pre>{example}</pre></div></Tabs><div role="status" aria-live="polite" className="api-response-meta">{info&&<><span>HTTP {info.status}</span><span>{info.ms} ms</span><span>{info.bytes} B decoded</span></>}{status&&<span>{status}</span>}</div>{result!==null&&<Tabs id={id+"-response"} labels={["JSON","Rendered view"]} value={view} change={setView}><div className="api-human-scroll api-response-body" tabIndex={0}>{view==="JSON"?<><Copy value={JSON.stringify(result,null,2)}/><Tree v={result}/></>:<Human v={result}/>}</div></Tabs>}<details className="api-fields" open><summary>Fields</summary><div className="api-table-scroll"><table><thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead><tbody>{fields(schemas[path.slice(5)]||{}).map(f=><tr key={f.name}><td><code>{f.name}</code></td><td>{f.type}</td><td>{f.description}</td></tr>)}</tbody></table></div></details></section>}
+export default function Explorer({schemas}:{schemas:Record<string,Shape>}){return <div className="api-layout"><aside aria-label="Endpoints"><h2>Endpoints</h2>{endpoints.map(e=><a key={e[0]} href={"#"+e[0]}><b>GET</b> {e[1]}</a>)}<a href={base+"/api/resume.json"} download>Download résumé JSON</a><a href={base+"/api/schema.json"}>Endpoint schemas</a></aside><div className="api-detail">{endpoints.map(e=><Endpoint key={e[0]} entry={e} schemas={schemas}/>)}</div></div>}
