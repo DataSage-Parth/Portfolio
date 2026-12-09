@@ -1,0 +1,1 @@
+import {projects} from "../data";import {ProjectCard,PageHeading} from "../components";export const metadata={title:"Projects"};export default function Page(){return <><PageHeading title="Projects" description="Selected software, open-source and algorithmic work."/><div className="grid">{projects.map(p=><ProjectCard key={p.slug} project={p}/>)}</div></>}
