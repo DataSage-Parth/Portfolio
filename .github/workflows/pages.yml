@@ -35,3 +35,8 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify deployed CORS
+        run: |
+          set -euo pipefail
+          curl -fsSI --retry 5 https://datasage-parth.github.io/Portfolio/api/me.json | tee /tmp/api-headers
+          grep -i '^access-control-allow-origin:' /tmp/api-headers
