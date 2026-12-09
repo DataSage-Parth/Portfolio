@@ -1,0 +1,10 @@
+# Portfolio discovery
+Snapshot: DataSage-Parth/Portfolio main, 168617fe. Sources: package.json, next.config.ts, app/data.ts, page.tsx, gravity.tsx, layout.tsx, components.tsx, globals.css, projects/[slug]/page.tsx, .github/workflows/pages.yml, tree and recent commits.
+## Build and structure
+Next 16, React 19.2, TypeScript 5.9, Matter.js 0.20; plain CSS. Static export with trailingSlash and /Portfolio base path in GitHub Actions. Node 22 workflow installs dependencies, generates OG PNG using Pillow, builds out and deploys Pages. app/ contains home, about, achievements, community, contact, resume, projects and not-found. public contains resume PDF, sitemap and robots. scripts/generate-og.py generates image. No server.
+## Chamber
+Client component creates Matter Engine/Runner, four rectangle bodies, boundary walls, MouseConstraint and DOM transforms after update. ResizeObserver resets bodies. Shake sets velocities; Reset zeroes gravity; Tilt requests orientation permission if available and listens for deviceorientation. Double click and keyboard click navigate via router. Reduced motion checked at mount; fallback buttons link on click. No offscreen/tab pause; touch-action none on active arena; cleanup stops runner and removes orientation listener. No changes in discovery.
+## Project pages
+app/data.ts central profile/projects/achievements/skills; home uses first four; project index uses ProjectCard; dynamic slug pages use generateStaticParams and generateMetadata. Existing outcome placeholders. Resume direct download points to public PDF. SEO metadata and Summer 2027 copy already committed.
+## Risks and gaps
+No dedicated tests, lockfile or Lighthouse CI found. Browser viewport, live CORS, build success and accessibility not verified. API, case diagrams, demos, inspect mode and optional challenge not implemented. Avoid exposing personal phone or raw resume data in JSON without explicit approval. Existing [FILL: downloads / stars], [FILL: bookings / users], [FILL: applications / placements], [FILL: exams / bookings]. [FILL: approved public contact fields].
