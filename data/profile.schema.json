@@ -4,26 +4,31 @@
   "properties": {
     "version": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "API contract version"
     },
     "updatedAt": {
       "type": "string",
-      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z)?$",
+      "description": "UTC generation timestamp"
     },
     "profile": {
       "type": "object",
       "properties": {
         "name": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "Display name"
         },
         "education": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "Education"
         },
         "intro": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "Profile introduction"
         },
         "links": {
           "type": "array",
@@ -32,11 +37,13 @@
             "properties": {
               "label": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "description": "Display label"
               },
               "url": {
                 "type": "string",
-                "pattern": "^https://"
+                "pattern": "^https://",
+                "description": "Link destination"
               }
             },
             "required": [
@@ -44,7 +51,8 @@
               "url"
             ],
             "additionalProperties": false
-          }
+          },
+          "description": "Public links"
         }
       },
       "required": [
@@ -53,7 +61,8 @@
         "intro",
         "links"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Public profile record"
     },
     "projects": {
       "type": "array",
@@ -62,41 +71,50 @@
         "properties": {
           "slug": {
             "type": "string",
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "URL identifier"
           },
           "name": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Display name"
           },
           "outcome": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Documented outcome or missing-data marker"
           },
           "category": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Project category"
           },
           "description": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Summary"
           },
           "details": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Implementation details"
           },
           "stack": {
             "type": "array",
             "items": {
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "Technologies used"
           },
           "repo": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Repository URL"
           },
           "live": {
-            "type": "string"
+            "type": "string",
+            "description": "Live URL, if available"
           },
           "metrics": {
             "type": "array",
@@ -105,27 +123,33 @@
               "properties": {
                 "label": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "description": "Display label"
                 },
                 "value": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "description": "Reported value"
                 },
                 "status": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "description": "Evidence status"
                 },
                 "period": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "description": "Measurement period"
                 },
                 "source": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "description": "Source URL"
                 },
                 "note": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "description": "Qualification or missing information"
                 }
               },
               "required": [
@@ -134,7 +158,8 @@
                 "status"
               ],
               "additionalProperties": false
-            }
+            },
+            "description": "Documented measurements"
           }
         },
         "required": [
@@ -150,7 +175,8 @@
           "metrics"
         ],
         "additionalProperties": false
-      }
+      },
+      "description": "Project records"
     },
     "achievements": {
       "type": "array",
@@ -159,11 +185,13 @@
         "properties": {
           "title": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Achievement title"
           },
           "detail": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Achievement details"
           }
         },
         "required": [
@@ -171,14 +199,16 @@
           "detail"
         ],
         "additionalProperties": false
-      }
+      },
+      "description": "Awards and milestones"
     },
     "skills": {
       "type": "array",
       "items": {
         "type": "string",
         "minLength": 1
-      }
+      },
+      "description": "Technical skills"
     },
     "stats": {
       "type": "array",
@@ -187,27 +217,33 @@
         "properties": {
           "label": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Display label"
           },
           "value": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Reported value"
           },
           "status": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Evidence status"
           },
           "period": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Measurement period"
           },
           "source": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Source URL"
           },
           "note": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Qualification or missing information"
           }
         },
         "required": [
@@ -216,7 +252,8 @@
           "status"
         ],
         "additionalProperties": false
-      }
+      },
+      "description": "Reported statistics"
     },
     "community": {
       "type": "array",
@@ -225,11 +262,13 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Display name"
           },
           "description": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "Summary"
           }
         },
         "required": [
@@ -237,7 +276,8 @@
           "description"
         ],
         "additionalProperties": false
-      }
+      },
+      "description": "Community activities"
     },
     "contact": {
       "type": "object",
@@ -249,11 +289,13 @@
             "properties": {
               "label": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "description": "Display label"
               },
               "url": {
                 "type": "string",
-                "pattern": "^https://"
+                "pattern": "^https://",
+                "description": "Link destination"
               }
             },
             "required": [
@@ -261,18 +303,21 @@
               "url"
             ],
             "additionalProperties": false
-          }
+          },
+          "description": "Public links"
         },
         "note": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "Qualification or missing information"
         }
       },
       "required": [
         "links",
         "note"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Approved public contact information"
     }
   },
   "required": [

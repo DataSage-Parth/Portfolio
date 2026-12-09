@@ -1,0 +1,10 @@
+[
+  {
+    "commit": "de298e250e64d2fa10245d8e7d50ed0c917999c2",
+    "description": "Introduced static portfolio API and interactive developer docs."
+  },
+  {
+    "commit": "d6a676a8d108c3570c7a9902f611d40bd48f720d",
+    "description": "Compact API explorer and measured response diagnostics."
+  }
+]
