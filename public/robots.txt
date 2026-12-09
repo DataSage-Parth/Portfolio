@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://datasage-parth.github.io/Portfolio/sitemap.xml
