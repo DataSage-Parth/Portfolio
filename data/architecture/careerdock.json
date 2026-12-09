@@ -1,0 +1,74 @@
+{
+  "problem": "Students, employers and administrators coordinating campus hiring.",
+  "nodes": [
+    {
+      "id": "n0",
+      "label": "Jinja / Bootstrap",
+      "description": "Student drive pages and application interface.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    },
+    {
+      "id": "n1",
+      "label": "Flask routes",
+      "description": "Checks login, role, duplicate applications and deadline.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    },
+    {
+      "id": "n2",
+      "label": "SQLAlchemy",
+      "description": "Creates and commits Application record.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    },
+    {
+      "id": "n3",
+      "label": "SQLite",
+      "description": "Persists recruitment records.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "n0",
+      "to": "n1",
+      "label": "apply request"
+    },
+    {
+      "from": "n1",
+      "to": "n2",
+      "label": "validated application"
+    },
+    {
+      "from": "n2",
+      "to": "n3",
+      "label": "commit"
+    }
+  ],
+  "trace": [
+    "n0",
+    "n1",
+    "n2",
+    "n3"
+  ],
+  "broke": "[FILL: documented failure or incident]",
+  "rebuild": "[FILL: rebuild plan]",
+  "sources": [
+    "https://github.com/DataSage-Parth/Carrer-Dock/blob/HEAD/README.md",
+    "https://github.com/DataSage-Parth/Carrer-Dock/blob/HEAD/routes/student_routes.py"
+  ]
+}

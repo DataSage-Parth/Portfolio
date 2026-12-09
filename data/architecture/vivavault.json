@@ -1,0 +1,74 @@
+{
+  "problem": "Students preparing for technical vivas using shared experiences.",
+  "nodes": [
+    {
+      "id": "n0",
+      "label": "Search page",
+      "description": "Next.js App Router accepts query, subject and level.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    },
+    {
+      "id": "n1",
+      "label": "Supabase client",
+      "description": "Builds filtered query and limits results to 100.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    },
+    {
+      "id": "n2",
+      "label": "PostgreSQL",
+      "description": "Stores question records.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    },
+    {
+      "id": "n3",
+      "label": "Question cards",
+      "description": "Displays returned questions.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "n0",
+      "to": "n1",
+      "label": "filters"
+    },
+    {
+      "from": "n1",
+      "to": "n2",
+      "label": "query"
+    },
+    {
+      "from": "n2",
+      "to": "n3",
+      "label": "returned results"
+    }
+  ],
+  "trace": [
+    "n0",
+    "n1",
+    "n2",
+    "n3"
+  ],
+  "broke": "Search code records a previous limit of up to 1,000 rendered cards; now capped at 100. Actual performance impact: [FILL: measured before/after latency].",
+  "rebuild": "[FILL: rebuild plan]",
+  "sources": [
+    "https://github.com/DataSage-Parth/Viva_Vault/blob/HEAD/README.md",
+    "https://github.com/DataSage-Parth/Viva_Vault/blob/HEAD/src/app/search/page.tsx"
+  ]
+}

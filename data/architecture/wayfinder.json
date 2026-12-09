@@ -1,0 +1,88 @@
+{
+  "problem": "Admins, trek staff and trekkers managing trek operations and bookings.",
+  "nodes": [
+    {
+      "id": "n0",
+      "label": "Vue dashboards",
+      "description": "Role-specific user interfaces.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    },
+    {
+      "id": "n1",
+      "label": "Flask REST API",
+      "description": "Protected routes and booking validation.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    },
+    {
+      "id": "n2",
+      "label": "SQLite / ORM",
+      "description": "Stores bookings; conditional seat decrement prevents over-capacity reservation.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    },
+    {
+      "id": "n3",
+      "label": "Redis",
+      "description": "Caches heavy list APIs and brokers Celery tasks.",
+      "decisions": {
+        "why": "Cache fallback preserves operation when Redis is down.",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    },
+    {
+      "id": "n4",
+      "label": "Celery + Beat",
+      "description": "Daily reminders, monthly reports and CSV exports.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "n0",
+      "to": "n1",
+      "label": "HTTP request"
+    },
+    {
+      "from": "n1",
+      "to": "n2",
+      "label": "query / commit"
+    },
+    {
+      "from": "n1",
+      "to": "n3",
+      "label": "cache / queue"
+    },
+    {
+      "from": "n3",
+      "to": "n4",
+      "label": "broker"
+    }
+  ],
+  "trace": [
+    "n0",
+    "n1",
+    "n2"
+  ],
+  "broke": "README documents Redis outage fallback; actual incident history: [FILL: documented failure or incident]",
+  "rebuild": "[FILL: rebuild plan]",
+  "sources": [
+    "https://github.com/DataSage-Parth/Wayfinder/blob/HEAD/README.md",
+    "https://github.com/DataSage-Parth/Wayfinder/blob/HEAD/backend/routes/trekker_routes.py"
+  ]
+}

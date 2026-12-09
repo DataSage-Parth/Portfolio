@@ -1,0 +1,18 @@
+"use client";
+import {useId,useState,useRef} from "react";
+export type ArchitectureData={problem:string;nodes:{id:string;label:string;description:string;decisions:{why:string;tradeoff:string;rebuild:string}}[];edges:{from:string;to:string;label:string}[];trace:string[];broke:string;rebuild:string;sources:string[]};
+export default function Architecture({data}:{data:ArchitectureData}){
+ const [selected,setSelected]=useState<string|null>(null),[step,setStep]=useState(-1);const uid=useId();const buttons=useRef<Record<string,HTMLButtonElement|null>>({});
+ const node=data.nodes.find(n=>n.id===selected);const position=(id:string)=>data.nodes.findIndex(n=>n.id===id)*100+50;
+ function close(){if(selected)buttons.current[selected]?.focus();setSelected(null)}
+ function advance(){const next=step+1>=data.trace.length?0:step+1;setStep(next);setSelected(data.trace[next])}
+ return <section className="case-architecture" aria-label="Interactive architecture" onKeyDown={e=>{if(e.key==="Escape"){close();setStep(-1)}}}>
+ <p>Select a component to inspect its implementation and documented decisions. The trace is an illustrative walkthrough of source code, not a live request.</p>
+ <div className="case-arch-controls"><button type="button" onClick={advance}>{step<0?"Trace a request":step===data.trace.length-1?"Replay trace":"Next step"}</button><button type="button" onClick={()=>{setStep(-1);close()}}>Reset</button><span role="status" aria-live="polite">{step>=0?"Step "+(step+1)+" of "+data.trace.length+": "+data.nodes.find(n=>n.id===data.trace[step])?.label:"Ready"}</span></div>
+ <div className="case-arch-grid"><div className="case-arch-map" style={{height:data.nodes.length*100}}>
+ <svg viewBox={"0 0 320 "+data.nodes.length*100} preserveAspectRatio="none" aria-hidden="true"><defs><marker id={uid} markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#a3ffe2"/></marker></defs>{data.edges.map(e=>{const a=position(e.from),b=position(e.to),active=step>0&&data.trace[step-1]===e.from&&data.trace[step]===e.to;return <path key={e.from+e.to} d={b-a===100?"M160 "+(a+24)+" L160 "+(b-24):"M240 "+a+" H300 V"+b+" H240"} fill="none" stroke={active?"#a3ffe2":"#71849b"} strokeWidth={active?3:1.5} markerEnd={"url(#"+uid+")"}/>})}</svg>
+ {data.nodes.map((n,i)=><button key={n.id} ref={el=>{buttons.current[n.id]=el}} type="button" style={{top:i*100+26}} aria-pressed={selected===n.id} onClick={()=>{setSelected(n.id);setStep(-1)}}>{n.label}</button>)}</div>
+ <aside className="case-arch-panel" aria-label="Component details">{node?<><button type="button" onClick={close}>Close details</button><h3>{node.label}</h3><p>{node.description}</p><dl><dt>Why chosen</dt><dd>{node.decisions.why}</dd><dt>Trade-off</dt><dd>{node.decisions.tradeoff}</dd><dt>What I would change</dt><dd>{node.decisions.rebuild}</dd></dl></>:<p>Select a component to see its technical details.</p>}</aside></div>
+ <details><summary>Text architecture and source evidence</summary><ul>{data.nodes.map(n=><li key={n.id}><strong>{n.label}:</strong> {n.description}<br/>Why: {n.decisions.why}<br/>Trade-off: {n.decisions.tradeoff}<br/>Rebuild: {n.decisions.rebuild}</li>)}</ul><ol>{data.edges.map(e=><li key={e.from+e.to}>{data.nodes.find(n=>n.id===e.from)?.label} → {data.nodes.find(n=>n.id===e.to)?.label}: {e.label}</li>)}</ol><ul>{data.sources.map(s=><li key={s}><a href={s}>{s.split("/blob/HEAD/")[1]}</a></li>)}</ul></details>
+ </section>
+}

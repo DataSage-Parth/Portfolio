@@ -1,0 +1,74 @@
+{
+  "problem": "A constrained battle simulation hackathon submission.",
+  "nodes": [
+    {
+      "id": "n0",
+      "label": "Battle state",
+      "description": "Active Pokémon, opponent, bench and legal actions.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    },
+    {
+      "id": "n1",
+      "label": "Damage estimator",
+      "description": "Estimates damage, knockout probability and retaliation.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    },
+    {
+      "id": "n2",
+      "label": "Heuristic scoring",
+      "description": "Scores legal moves and switches using risk and preservation terms.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    },
+    {
+      "id": "n3",
+      "label": "Action selection",
+      "description": "Returns highest-scoring legal action.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "n0",
+      "to": "n1",
+      "label": "state"
+    },
+    {
+      "from": "n1",
+      "to": "n2",
+      "label": "estimates"
+    },
+    {
+      "from": "n2",
+      "to": "n3",
+      "label": "ranked actions"
+    }
+  ],
+  "trace": [
+    "n0",
+    "n1",
+    "n2",
+    "n3"
+  ],
+  "broke": "README warns practice runs are not controlled comparisons; actual failure analysis: [FILL: documented failure or incident]",
+  "rebuild": "[FILL: rebuild plan]",
+  "sources": [
+    "https://github.com/DataSage-Parth/Cynthia-Gauntlet/blob/HEAD/README.md",
+    "https://github.com/DataSage-Parth/Cynthia-Gauntlet/blob/HEAD/policy.py"
+  ]
+}

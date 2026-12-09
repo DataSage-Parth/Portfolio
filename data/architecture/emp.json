@@ -1,0 +1,74 @@
+{
+  "problem": "Academic administrators and students coordinating exams and seat allocation.",
+  "nodes": [
+    {
+      "id": "n0",
+      "label": "Jinja interface",
+      "description": "Student examination and slot pages.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    },
+    {
+      "id": "n1",
+      "label": "Flask booking route",
+      "description": "Checks student role, booking window, availability and duplicate exam booking.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    },
+    {
+      "id": "n2",
+      "label": "SQLAlchemy",
+      "description": "Creates booking, decrements seats, writes history.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    },
+    {
+      "id": "n3",
+      "label": "SQLite",
+      "description": "Persists booking and history records.",
+      "decisions": {
+        "why": "[FILL: decision rationale]",
+        "tradeoff": "[FILL: decision trade-off]",
+        "rebuild": "[FILL: rebuild plan]"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "n0",
+      "to": "n1",
+      "label": "POST booking"
+    },
+    {
+      "from": "n1",
+      "to": "n2",
+      "label": "validated booking"
+    },
+    {
+      "from": "n2",
+      "to": "n3",
+      "label": "commit"
+    }
+  ],
+  "trace": [
+    "n0",
+    "n1",
+    "n2",
+    "n3"
+  ],
+  "broke": "[FILL: documented failure or incident]",
+  "rebuild": "[FILL: rebuild plan]",
+  "sources": [
+    "https://github.com/DataSage-Parth/EMP/blob/HEAD/README.md",
+    "https://github.com/DataSage-Parth/EMP/blob/HEAD/routes/student_routes.py"
+  ]
+}
