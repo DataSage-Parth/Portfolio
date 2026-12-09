@@ -1,2 +1,1 @@
-"use client";
-export default function PrintButton(){return <button className="button" onClick={()=>window.print()}>Print / Save as PDF</button>}
+export default function PrintButton(){return <a className="button" href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/Parth_Sharma_Resume.pdf`} download="Parth_Sharma_Resume.pdf">Download Résumé ↓</a>}
