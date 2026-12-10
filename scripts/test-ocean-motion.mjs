@@ -4,7 +4,7 @@ import {test} from "node:test";
 import ts from "typescript";
 const source=readFileSync(new URL("../app/ocean-motion.ts",import.meta.url),"utf8");
 const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
-const {tiltGravity,waterRest,windowMotion}=await import("data:text/javascript;base64,"+Buffer.from(js).toString("base64"));
+const {tiltGravity,accelerometerGravity,waterRest,windowMotion}=await import("data:text/javascript;base64,"+Buffer.from(js).toString("base64"));
 test("portrait tilt has the expected sign and zero at neutral",()=>{
   assert.equal(tiltGravity(0,0,0),0);
   assert.ok(tiltGravity(0,35,0)>.5);
@@ -41,4 +41,13 @@ test("long pauses reset the position without creating a false wave",()=>{
   const initial=windowMotion(null,0,0,16);
   const resumed=windowMotion(initial.sample,1000,1000,1000);
   assert.equal(resumed.horizontal,0);assert.equal(resumed.vertical,0);
+});
+
+test("accelerometer detects left and right tilt even with an upright phone",()=>{
+  assert.ok(accelerometerGravity(-4,8.9,0,0)>.4);
+  assert.ok(accelerometerGravity(4,8.9,0,0)<-.4);
+  assert.equal(accelerometerGravity(0,9.81,0,0),0);
+  assert.equal(accelerometerGravity(0,0,0,0),null);
+  assert.equal(accelerometerGravity(NaN,0,9.81,0),null);
+  assert.ok(accelerometerGravity(0,-9.81,0,90)>.99);
 });
