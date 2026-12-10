@@ -2,7 +2,8 @@
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {stops,stopNames,hashIndex,panelIndex,type SailState} from "./sail-state";
 import "./sail.css";
-import WaterScene from "./water";
+import dynamic from "next/dynamic";
+const WaterScene=dynamic(()=>import("./water"),{ssr:false});
 
 export default function SailShell({panels,decorations}:{panels:ReactNode[];decorations?:Partial<Record<typeof stops[number],ReactNode>>}){
  const track=useRef<HTMLDivElement>(null),home=useRef<HTMLElement>(null),drag=useRef<HTMLDivElement>(null);
@@ -11,7 +12,7 @@ export default function SailShell({panels,decorations}:{panels:ReactNode[];decor
  const go=useRef<(index:number,focus?:boolean)=>void>(()=>{});
  useEffect(()=>{
   const el=track.current;if(!el)return;
-  try{if(!document.createElement("canvas").getContext("2d"))return}catch{return}
+  try{if(!document.createElement("canvas").getContext("2d")){delete document.documentElement.dataset.sailEnabled;return}}catch{delete document.documentElement.dataset.sailEnabled;return}
   const media=window.matchMedia("(prefers-reduced-motion: reduce)");
   let settle=0,frame=0,focusFrame=0,requested:number|null=null,focusAfter=false,resizeWidth=0,wheelTime=0,initialized=false;
   const initialIndex=hashIndex(location.hash);
@@ -63,13 +64,14 @@ export default function SailShell({panels,decorations}:{panels:ReactNode[];decor
    if(e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY)||Math.abs(e.deltaY)<5||window.matchMedia("(pointer: coarse)").matches)return;
    const pane=panels[motion.active].querySelector<HTMLElement>(".sail-panel-scroll");
    const down=e.deltaY>0;
-   if(pane&&(down?pane.scrollTop+pane.clientHeight<pane.scrollHeight-2:pane.scrollTop>2))return;
+   if(pane&&/^(auto|scroll)$/.test(getComputedStyle(pane).overflowY)&&(down?pane.scrollTop+pane.clientHeight<pane.scrollHeight-2:pane.scrollTop>2))return;
+   if(requested!==null&&Math.abs(el.scrollLeft-panels[requested].offsetLeft)<4)finish();
    if(requested!==null||performance.now()-wheelTime<450){e.preventDefault();return}
    const next=motion.active+(down?1:-1);if(next<0||next>=stops.length)return;
    e.preventDefault();wheelTime=performance.now();move(next,false);
   };
   const resize=()=>{if(!initialized||el.clientWidth===resizeWidth)return;resizeWidth=el.clientWidth;move(requested??motion.active,false,false,true)};
-  el.addEventListener("scroll",scroll,{passive:true});el.addEventListener("wheel",wheel,{passive:false});
+  el.addEventListener("scroll",scroll,{passive:true});el.addEventListener("scrollend",finish);el.addEventListener("wheel",wheel,{passive:false});
   document.addEventListener("click",nav);document.addEventListener("keydown",keys);
   window.addEventListener("popstate",fromHistory);window.addEventListener("hashchange",fromHistory);
   const ro=new ResizeObserver(resize);ro.observe(el);
@@ -78,7 +80,7 @@ export default function SailShell({panels,decorations}:{panels:ReactNode[];decor
   const headerObserver=new ResizeObserver(measureHeader);if(header)headerObserver.observe(header);measureHeader();
   announce(initialIndex);setReady(true);
   const initial=requestAnimationFrame(()=>{resizeWidth=el.clientWidth;initialized=true;window.scrollTo({top:0,behavior:"instant"});move(initialIndex,false,false,true)});
-  return()=>{cancelAnimationFrame(initial);cancelAnimationFrame(frame);cancelAnimationFrame(focusFrame);clearTimeout(settle);ro.disconnect();headerObserver.disconnect();go.current=()=>{};el.removeEventListener("scroll",scroll);el.removeEventListener("wheel",wheel);document.removeEventListener("click",nav);document.removeEventListener("keydown",keys);window.removeEventListener("popstate",fromHistory);window.removeEventListener("hashchange",fromHistory)};
+  return()=>{cancelAnimationFrame(initial);cancelAnimationFrame(frame);cancelAnimationFrame(focusFrame);clearTimeout(settle);ro.disconnect();headerObserver.disconnect();go.current=()=>{};el.removeEventListener("scroll",scroll);el.removeEventListener("scrollend",finish);delete document.documentElement.dataset.sailEnabled;el.removeEventListener("wheel",wheel);document.removeEventListener("click",nav);document.removeEventListener("keydown",keys);window.removeEventListener("popstate",fromHistory);window.removeEventListener("hashchange",fromHistory)};
  },[motion]);
  return <div className="sail-shell" data-ready={ready?"true":undefined}>
   {ready&&<WaterScene mode="hero" title="Parth Sharma" className="sail-water" sail={motion}/>}

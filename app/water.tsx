@@ -245,7 +245,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       compact=!!sail&&(reduce||nh<650||nw<340);
       if(sailRoot)sailRoot.dataset.waterCompact=String(compact);
       const first=W===0,previousW=W,previousH=H;
-      const nextDpr=Math.min(lowPower?1.35:2,window.devicePixelRatio||1);
+      const nextDpr=Math.min(lowPower?1:2,window.devicePixelRatio||1);
       if(!first&&Math.abs(nw-W)<.5&&Math.abs(nh-H)<.5&&nextDpr===dpr)return;
       W=nw;H=nh;dpr=nextDpr;
       canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);
@@ -417,18 +417,18 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
             const g=o.createLinearGradient(0,cy-T.size*.16,0,rowBottom);
             g.addColorStop(0,c0);g.addColorStop(1,c1);
             o.fillStyle=g;o.beginPath();o.moveTo(0,rowBottom);
-            for(let x=0;x<=T.w+4;x+=4)o.lineTo(x,waveAt(x,off,phase));
+            for(let x=0;x<=T.w+4;x+=lowPower?8:4)o.lineTo(x,waveAt(x,off,phase));
             o.lineTo(T.w+4,rowBottom);o.closePath();o.fill();
           }
           o.strokeStyle="#ffffff";o.lineWidth=Math.max(1,T.size*.012);o.beginPath();
-          for(let x=0;x<=T.w+4;x+=4){const y=waveAt(x,0,0);x?o.lineTo(x,y):o.moveTo(x,y)}
+          for(let x=0;x<=T.w+4;x+=lowPower?8:4){const y=waveAt(x,0,0);x?o.lineTo(x,y):o.moveTo(x,y)}
           o.stroke();o.restore();
         }
       }
       ctx.save();
       ctx.font=`900 ${T.size}px ${FONT}`;ctx.textAlign="center";ctx.textBaseline="middle";
       ctx.strokeStyle="rgba(207,247,240,.68)";ctx.lineWidth=Math.max(1.5,T.size*.012);ctx.lineJoin="round";
-      ctx.shadowColor="rgba(164,242,232,.35)";ctx.shadowBlur=18;
+      ctx.shadowColor="rgba(164,242,232,.35)";ctx.shadowBlur=lowPower?0:18;
       for(let j=0;j<L;j++){
         const cy=T.cy+(j-(L-1)/2)*T.lh;
         ctx.fillStyle="rgba(255,255,255,.07)";
@@ -495,7 +495,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
 
     const drawBuoy=(it:Item)=>{
       const r=it.r;
-      ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=14;ctx.shadowOffsetY=4;
+      ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=lowPower?0:14;ctx.shadowOffsetY=4;
       const g=ctx.createRadialGradient(-r*.35,-r*.4,r*.1,0,0,r);
       g.addColorStop(0,"#ffffff");g.addColorStop(.55,"#e9e9e9");g.addColorStop(1,"#b9b9b9");
       ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
@@ -546,7 +546,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
 
       // light shafts
       ctx.save();
-      for(let k=0;k<5;k++){
+      for(let k=0;k<(lowPower?2:5);k++){
         const x0=W*(.08+k*.21)+Math.sin(t*.3+k*1.7)*34,w0=36+(k%3)*18;
         const lg=ctx.createLinearGradient(0,level,0,H);
         lg.addColorStop(0,"rgba(163,245,224,.20)");lg.addColorStop(1,"rgba(255,255,255,0)");
@@ -570,7 +570,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       }
       // caustics
       ctx.fillStyle="rgba(255,255,255,.08)";
-      for(let k=0;k<16;k++){
+      for(let k=0;k<(lowPower?8:16);k++){
         const x=((k*W/16+t*(k%2?14:-10)-offset())%W+W)%W,y=level+40+((k*53)%Math.max(60,H*.28));
         ctx.beginPath();ctx.ellipse(x,y,26+(k%4)*10,3,0,0,Math.PI*2);ctx.fill();
       }
@@ -606,7 +606,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
         ctx.translate(b.position.x,b.position.y);
         const sc=1+it.hover*.08;ctx.scale(sc,sc);
         if(it.hover>.02){
-          ctx.shadowColor="rgba(255,255,255,.8)";ctx.shadowBlur=26*it.hover;
+          ctx.shadowColor="rgba(255,255,255,.8)";ctx.shadowBlur=lowPower?0:26*it.hover;
         }
         if(hero)drawBuoy(it);
         else{ctx.rotate(b.angle);drawBoat(it)}
@@ -618,8 +618,8 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       fg.addColorStop(0,"rgba(105,200,190,.28)");fg.addColorStop(.35,"rgba(23,90,92,.30)");fg.addColorStop(1,"rgba(5,25,29,.40)");
       ctx.fillStyle=fg;wavePath(surf,H);ctx.fill();
       ctx.save();wavePath(surf,H);ctx.clip();
-      for(let k=0;k<(lowPower?6:12);k++){const count=lowPower?6:12;const x=W*(k+.5)/count;const y=surf(x);const g=ctx.createRadialGradient(x,y+8,0,x,y+8,Math.max(35,W/9));g.addColorStop(0,"rgba(173,255,237,.17)");g.addColorStop(1,"rgba(173,255,237,0)");ctx.fillStyle=g;ctx.fillRect(x-W/9,y,W*2/9,H-y)}ctx.restore();
-      ctx.save();ctx.shadowColor="rgba(147,245,226,.8)";ctx.shadowBlur=13;ctx.strokeStyle="rgba(221,255,248,.95)";ctx.lineWidth=2.4;ctx.lineJoin="round";
+      for(let k=0;k<(lowPower?0:12);k++){const count=lowPower?6:12;const x=W*(k+.5)/count;const y=surf(x);const g=ctx.createRadialGradient(x,y+8,0,x,y+8,Math.max(35,W/9));g.addColorStop(0,"rgba(173,255,237,.17)");g.addColorStop(1,"rgba(173,255,237,0)");ctx.fillStyle=g;ctx.fillRect(x-W/9,y,W*2/9,H-y)}ctx.restore();
+      ctx.save();ctx.shadowColor="rgba(147,245,226,.8)";ctx.shadowBlur=lowPower?0:13;ctx.strokeStyle="rgba(221,255,248,.95)";ctx.lineWidth=2.4;ctx.lineJoin="round";
       ctx.beginPath();for(let x=0;x<=W+STEP;x+=STEP){const y=surf(x);x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
       ctx.restore();ctx.strokeStyle="rgba(155,232,222,.35)";ctx.lineWidth=6;
       ctx.beginPath();for(let x=0;x<=W+STEP;x+=STEP){const y=surf(x)+4;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
@@ -718,6 +718,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
     // test hook (harmless in production): lets automated checks read scene state
     (wrapEl as unknown as {__scene?:unknown}).__scene={items:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,frac:i.prevFrac})),level:()=>level,motion:()=>({gravityX,phoneTilt,motionSource,hasOrientation,windowX,windowY,left:surf(0),right:surf(W-1)}),title:()=>({w:T.w,h:T.h,size:T.size,lh:T.lh,cy:T.cy,lines:T.lines,cw:T.texture.width,ch:T.texture.height,png:T.texture.toDataURL()}),peak:()=>{let m=0;for(let i=0;i<N;i++)m=Math.min(m,hg[i]);return m}};
 
+    let lastPaint=0;
     const loop=(now:number)=>{
       if(disposed)return;
       raf=0;
@@ -737,7 +738,8 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       while(acc>=16.667&&n<3){stepPhysics();acc-=16.667;n++}
       if(acc>50)acc=0;
       if(sail&&!homeActive()&&drag)clearDrag();
-      draw();
+      if(lowPower&&!reduce&&lastPaint&&now-lastPaint<31)return;
+      draw();lastPaint=now;
       if(sailRoot&&sailRoot.dataset.waterReady!=="true")sailRoot.dataset.waterReady="true";
       if(reduce){cancelAnimationFrame(raf);raf=0;}
     };

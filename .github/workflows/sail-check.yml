@@ -64,7 +64,7 @@ jobs:
           nohup python3 -m http.server 4173 --bind 127.0.0.1 --directory "$RUNNER_TEMP/lh-site" >/tmp/lh-server.log 2>&1 &
           for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/Portfolio/ >/dev/null && break; sleep 1; done
           npx lighthouse http://127.0.0.1:4173/Portfolio/ --output=json --output-path=sail-artifacts/lighthouse.json --only-categories=performance,accessibility --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --quiet
-          node -e 'const r=require("./sail-artifacts/lighthouse.json"); console.log("LIGHTHOUSE PERFORMANCE="+Math.round(r.categories.performance.score*100)+" ACCESSIBILITY="+Math.round(r.categories.accessibility.score*100));'
+          node -e 'const r=require("./sail-artifacts/lighthouse.json"); console.log("LIGHTHOUSE PERFORMANCE="+Math.round(r.categories.performance.score*100)+" ACCESSIBILITY="+Math.round(r.categories.accessibility.score*100)); for(const k of ["first-contentful-paint","largest-contentful-paint","speed-index","total-blocking-time","cumulative-layout-shift","mainthread-work-breakdown","bootup-time"]) console.log(k, r.audits[k]?.displayValue);'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
