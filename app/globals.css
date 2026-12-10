@@ -172,3 +172,30 @@ body::before{display:none}header{background:rgba(19,23,25,.94)}
  .scene.community-sea .water-tilt-controls{top:calc(var(--water-line,56%) - 118px)}
  .community-streams{grid-template-columns:1fr;gap:26px}.community-impact{padding-top:28px}.community-metrics{min-height:0}.community-stream>p:not(.eyebrow){font-size:15px}
 }
+
+/* Achievements: awards riding the same open ocean as the other pages. */
+.achievements-story{max-width:1080px;padding-top:clamp(28px,5vw,68px);padding-bottom:38px}
+.achievements-intro{margin-bottom:28px}.achievements-intro h1{font-size:clamp(42px,7vw,76px)}
+.scene.achievements-sea{height:clamp(440px,62vh,580px)}
+.achievements-open-ocean .contact-window-label{left:max(20px,calc((100vw - 1024px)/2));right:max(20px,calc((100vw - 1024px)/2))}
+.achievements-sea-hint{position:absolute;top:58px;left:20px;right:20px;text-align:center;color:#d0e2de;font-size:14px;margin:0;pointer-events:none}
+.achievement-gold{--medal:#ffdf94;--medal-dark:#473924;color:var(--medal)}
+.achievement-silver{--medal:#dbeeed;--medal-dark:#293e43;color:var(--medal)}
+.achievement-floats .achievement-buoy{width:min(168px,calc(100% - 20px));height:142px;border:0;border-radius:0;background:none;box-shadow:none;gap:3px;color:var(--medal);filter:drop-shadow(0 5px 9px #061619);text-shadow:0 1px 5px #07181d}
+.achievement-floats .achievement-buoy:hover,.achievement-floats .achievement-buoy:focus-visible{background:none;box-shadow:none;filter:drop-shadow(0 0 12px var(--medal))}
+.achievement-buoy svg{width:83px;height:83px;background:radial-gradient(circle at 50% 40%,var(--medal-dark) 0 35%,transparent 69%);overflow:visible}
+.achievement-buoy strong{font-size:18px;line-height:1.2}.achievement-buoy small{font-size:12px;color:#edf7f3;font-weight:600}
+.achievements-sea-caption{position:absolute;bottom:18px;left:18px;right:18px;text-align:center;color:#e4f5f0;font-size:12px;font-weight:600;text-shadow:0 1px 5px #07181d;pointer-events:none}
+.scene.achievements-sea .water-tilt-controls{top:calc(var(--water-line,56%) - 150px)}
+.achievement-log{padding-top:36px}.achievement-log h2{font-size:clamp(28px,4.5vw,44px);margin:10px 0 22px}
+.achievement-entry{display:grid;grid-template-columns:84px minmax(0,1fr);gap:24px;align-items:start;padding:26px 0;border-top:1px solid var(--line);scroll-margin-top:104px}
+.achievement-emblem{display:grid;place-items:center;width:80px;height:80px}.achievement-entry h3{font-size:clamp(23px,3.2vw,33px);margin:8px 0 10px;overflow-wrap:anywhere}
+.achievement-entry p:not(.eyebrow){margin:0 0 14px;color:var(--muted)}.achievement-entry .button{min-height:44px}
+.achievement-entry:target .achievement-emblem{filter:drop-shadow(0 0 9px var(--medal))}
+@media(max-width:760px){
+ .achievements-story{padding-inline:18px;padding-top:28px}.achievements-intro h1{font-size:clamp(38px,10vw,58px)}.achievements-intro .lead{font-size:16px}
+ .scene.achievements-sea{height:420px}.achievements-open-ocean .contact-window-label{left:18px;right:18px}.achievements-sea-hint{top:52px;font-size:13px}
+ .achievement-floats .achievement-buoy{width:min(138px,calc(100% - 18px));height:112px;gap:2px}.achievement-buoy svg{width:65px;height:65px}.achievement-buoy strong{font-size:15px}.achievement-buoy small{font-size:10px}
+ .scene.achievements-sea .water-tilt-controls{top:calc(var(--water-line,56%) - 132px)}
+ .achievement-log{padding-top:28px}.achievement-entry{grid-template-columns:56px minmax(0,1fr);gap:14px;padding:22px 0;scroll-margin-top:125px}.achievement-emblem,.achievement-emblem svg{width:56px;height:56px}.achievement-entry .button{font-size:13px;padding:10px 14px}
+}
