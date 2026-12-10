@@ -1,5 +1,5 @@
 // Input-to-physics mapping, shared by water scenes and regression tests.
-export const limit=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
+export const limit=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v))||0;
 export function tiltGravity(beta:number,gamma:number,angle:number){
   const rad=Math.PI/180;
   const x=Math.sin(gamma*rad)*Math.cos(beta*rad);
