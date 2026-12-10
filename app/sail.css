@@ -1,0 +1,40 @@
+/* Progressive enhancement: without JS the sections are ordinary vertical content. */
+.sail-shell{--sail-nav:76px;--sail-controls:70px}
+.sail-panel{position:relative;margin:0;border-bottom:1px solid var(--line)}
+.sail-panel-scroll{padding:clamp(28px,5vw,64px) max(24px,calc((100% - 1120px)/2));}
+.sail-panel [data-sail-heading]{font-size:clamp(38px,6vw,76px);line-height:1.06;letter-spacing:-.06em;margin:12px 0 16px}
+.sail-panel [data-sail-heading] span{color:#b8e8df}
+.sail-panel .sail-lead{color:#e0eeeb;font-size:clamp(17px,2vw,23px);max-width:760px}
+.sail-panel .sail-eyebrow{font-size:11px;letter-spacing:.15em;font-weight:700;text-transform:uppercase;color:#b8e8df}
+.sail-panel .sail-content{max-width:1120px;margin-inline:auto}
+.sail-panel .sail-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.sail-panel .sail-card{background:#131e20e8;border:1px solid #9bc7bf40;border-radius:16px;padding:18px;min-width:0}
+.sail-panel .sail-card h3{font-size:clamp(20px,2.6vw,28px);margin:6px 0 10px}
+.sail-panel .sail-card p{color:#d4e2df;font-size:15px;line-height:1.5;margin:0 0 10px}
+.sail-panel .sail-card .eyebrow{color:#b8e8df;font-size:11px}
+.sail-panel .sail-card .button{font-size:13px;min-height:44px}
+.sail-panel .sail-card .tags{margin:8px 0 12px}
+.sail-panel .sail-card .tags span{font-size:11px}
+.sail-panel .sail-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.sail-panel .sail-actions .button{min-height:44px}
+.sail-panel .sail-home-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.sail-home-drag{display:none}
+.sail-shell[data-ready=true]{position:relative;height:100dvh;width:100%;isolation:isolate}
+body:has(.sail-shell[data-ready=true]){overflow:hidden}
+body:has(.sail-shell[data-ready=true])>header{position:fixed;inset:0 0 auto;z-index:50;background:#131819f2}
+body:has(.sail-shell[data-ready=true])>main{min-height:0;padding:0}
+body:has(.sail-shell[data-ready=true])>footer{display:none}
+.sail-shell[data-ready=true] .sail-track{position:relative;z-index:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;width:100vw;height:100dvh;touch-action:pan-x pan-y}
+.sail-shell[data-ready=true] .sail-track::-webkit-scrollbar{display:none}
+.sail-shell[data-ready=true] .sail-panel{flex:0 0 100vw;width:100vw;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;contain:layout paint;overflow:hidden;border:none}
+.sail-shell[data-ready=true] .sail-panel-scroll{height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;padding-top:calc(var(--sail-nav) + 24px);padding-bottom:calc(var(--sail-controls) + 22px);scrollbar-width:thin}
+.sail-controls{position:absolute;z-index:20;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 10px;background:#101719f5;border:1px solid #b8e8df45;border-radius:999px;box-shadow:0 6px 22px #0007;max-width:calc(100% - 24px)}
+.sail-arrow{border:1px solid #b8e8df70;border-radius:50%;width:44px;height:44px;background:#e4f8f3;color:#13292b;font-size:22px;cursor:pointer;flex:none}
+.sail-arrow:disabled{opacity:.35;cursor:default}
+.sail-progress{display:flex;align-items:center;gap:0}
+.sail-progress button{display:grid;place-items:center;width:32px;height:44px;padding:0;border:0;background:none;cursor:pointer;color:white}
+.sail-progress button span{width:7px;height:7px;border:1px solid #b8e8df;border-radius:50%}
+.sail-progress button[aria-current=step] span{width:17px;height:8px;border-radius:9px;background:#b8e8df}
+.sail-counter{font-size:11px;font-variant-numeric:tabular-nums;color:#d8e8e4;white-space:nowrap}
+@media(max-width:760px){.sail-shell{--sail-nav:110px;--sail-controls:74px}.sail-panel-scroll{padding-inline:18px}.sail-panel .sail-list{grid-template-columns:1fr;gap:12px}.sail-panel [data-sail-heading]{font-size:clamp(34px,10vw,54px)}.sail-panel .sail-lead{font-size:16px}.sail-panel .sail-card{padding:15px}.sail-controls{gap:4px;padding:5px 7px}.sail-progress button{width:28px}.sail-counter{display:none}}
+@media(prefers-reduced-motion:reduce){.sail-shell *{scroll-behavior:auto!important}}

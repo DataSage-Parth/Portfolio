@@ -1,0 +1,26 @@
+name: Verify horizontal sail
+on:
+  push:
+    branches: [feature/horizontal-sail]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sail-check-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node --test scripts/test-ocean-motion.mjs
+      - run: python3 -m pip install Pillow==11.3.0
+      - run: python3 scripts/generate-og.py
+      - run: command -v pdftoppm >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+      - run: python3 scripts/generate-document-previews.py
+      - run: npm run build
+      - run: test -f out/index.html && test -f out/projects/aftercompile/index.html && test -f out/resume/index.html
