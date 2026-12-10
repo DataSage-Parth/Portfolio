@@ -24,5 +24,5 @@ export default function Home(){return <>
 <section className="metrics" aria-label="Community impact">{stats.map(s=><div key={s.label}><strong>{s.value}</strong><span>{s.label}</span></div>)}<small>Reported figures · Nov–Dec 2026</small></section>
 <section className="work-index"><div className="sectionhead"><h2>Everything afloat</h2><Link href="/projects">Open the harbor →</Link></div>{projects.map((p,i)=><Link className="index-row" key={p.slug} href={"/projects/"+p.slug}><small>0{i+1}</small><div className="index-name"><strong>{p.name}</strong><small className="outcome">{p.outcome}</small></div><span>{p.category}</span><b>↗</b></Link>)}</section>
 <section><h2>Toolbox</h2><div className="tags">{skills.map(s=><span key={s}>{s}</span>)}</div></section>
-<section><h2>Beyond the code</h2>{achievements.map(a=><p key={a.title}>{a.title} — {a.detail}</p>)}<p style={{marginTop:20}}><Link href="/api">Also available as JSON ↗</Link></p></section>
+<section><h2>Beyond the code</h2>{achievements.map(a=><p key={a.title}>{a.title} — {a.detail}</p>)}</section>
 </div></>}

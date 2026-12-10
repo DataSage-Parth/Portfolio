@@ -121,12 +121,12 @@ export const marks: Record<string, Mark> = {
 };
 
 export const accents: Record<string, string> = {
-  careerdock: "#4cc9f0",
-  aftercompile: "#7dffd6",
-  vivavault: "#ffd166",
-  wayfinder: "#ff9f6e",
-  "cynthia-gauntlet": "#c792ff",
-  emp: "#8fb8ff",
+  careerdock: "#ffffff",
+  aftercompile: "#ffffff",
+  vivavault: "#ffffff",
+  wayfinder: "#ffffff",
+  "cynthia-gauntlet": "#ffffff",
+  emp: "#ffffff",
 };
 
 export const shortNames: Record<string, string> = {

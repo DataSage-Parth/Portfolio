@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-const links=[{href:"/projects",label:"Projects",boat:true},{href:"/about",label:"About"},{href:"/achievements",label:"Achievements"},{href:"/community",label:"Community"},{href:"/api",label:"API"},{href:"/contact",label:"Contact"}];
+const links=[{href:"/projects",label:"Projects",boat:true},{href:"/about",label:"About"},{href:"/achievements",label:"Achievements"},{href:"/community",label:"Community"},{href:"/contact",label:"Contact"}];
 export default function NavLinks(){
   const path=(usePathname()||"/").replace(/\/$/,"")||"/";
   return <div className="navlinks">

@@ -22,8 +22,6 @@ jobs:
       - run: python3 -m pip install Pillow==11.3.0
       - run: python3 scripts/generate-og.py
       - run: npm run build
-      - run: node scripts/verify-api.mjs out/api
-      - run: jq -e '.projects[].name' out/api/projects.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out
@@ -37,19 +35,3 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
-      - name: Verify deployed CORS
-        run: |
-          set -euo pipefail
-          curl -fsSI --retry 5 https://datasage-parth.github.io/Portfolio/api/me.json | tee /tmp/api-headers
-          grep -i '^access-control-allow-origin:' /tmp/api-headers
-      - name: Check deployed API links
-        run: |
-          set -euo pipefail
-          base=https://datasage-parth.github.io/Portfolio/api
-          curl -fsS "$base/" -o /tmp/api.html
-          curl -fsS "$base/schema.json" -o /tmp/schema.json
-          jq -r '.schemas | keys[]' /tmp/schema.json | while read -r path; do
-            curl -fsS "$base/$path" | jq -e . >/dev/null
-            echo "OK $path"
-          done
-          curl -fsS "$base/projects.json" | jq -e '.projects[].name'
