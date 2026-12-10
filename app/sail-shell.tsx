@@ -4,7 +4,7 @@ import {stops,stopNames,hashIndex,panelIndex,type SailState} from "./sail-state"
 import "./sail.css";
 import WaterScene from "./water";
 
-export default function SailShell({panels}:{panels:ReactNode[]}){
+export default function SailShell({panels,decorations}:{panels:ReactNode[];decorations?:Partial<Record<typeof stops[number],ReactNode>>}){
  const track=useRef<HTMLDivElement>(null),home=useRef<HTMLElement>(null),drag=useRef<HTMLDivElement>(null);
  const motion=useRef<SailState>({track,home,drag,offset:0,active:0}).current;
  const [ready,setReady]=useState(false),[active,setActive]=useState(0);
@@ -44,6 +44,8 @@ export default function SailShell({panels}:{panels:ReactNode[]}){
   };
   const fromHistory=()=>move(hashIndex(location.hash),false,false,true);
   const nav=(e:MouseEvent)=>{
+   const local=(e.target as Element|null)?.closest<HTMLAnchorElement>("a[data-sail-local-target]");
+   if(local&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){const destination=panels[motion.active].querySelector<HTMLElement>("#"+local.dataset.sailLocalTarget);if(destination){e.preventDefault();destination.scrollIntoView({block:"nearest",inline:"nearest",behavior:media.matches?"auto":"smooth"});destination.focus({preventScroll:true});return}}
    const a=(e.target as Element|null)?.closest<HTMLAnchorElement>("a[data-sail-target]");
    if(!a||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
    const i=stops.indexOf(a.dataset.sailTarget as typeof stops[number]);if(i<0)return;
@@ -80,7 +82,7 @@ export default function SailShell({panels}:{panels:ReactNode[]}){
  return <div className="sail-shell" data-ready={ready?"true":undefined}>
   {ready&&<WaterScene mode="hero" title="Parth Sharma" className="sail-water" sail={motion}/>}
   <div ref={track} className="sail-track" aria-label="Portfolio sections">
-   {stops.map((s,i)=><section ref={i===0?home:undefined} key={s} id={s} className={"sail-panel sail-"+s} aria-label={stopNames[i]} inert={ready&&active!==i}><div className="sail-panel-scroll">{panels[i]}</div>{i===0&&<div ref={drag} className="sail-home-drag" aria-hidden="true"/>}</section>)}
+   {stops.map((s,i)=><section ref={i===0?home:undefined} key={s} id={s} className={"sail-panel sail-"+s} aria-label={stopNames[i]} inert={ready&&active!==i}><div className="sail-panel-scroll">{panels[i]}</div>{decorations?.[s]&&<div className="sail-decoration">{decorations[s]}</div>}{i===0&&<div ref={drag} className="sail-home-drag" aria-hidden="true"/>}</section>)}
   </div>
   {ready&&<div className="sail-controls" aria-label="Sail navigation">
    <button type="button" className="sail-arrow" onClick={()=>go.current(active-1)} disabled={active===0} aria-label="Previous section">←</button>

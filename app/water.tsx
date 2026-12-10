@@ -513,10 +513,12 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
     let caseFloatsDropped=false;
     let caseWidths:number[]=[];
     let caseMeasureW=0;
+    let decorationStop=-1,decorationFloats:HTMLElement[]=[];
     const draw=()=>{
       ctx.setTransform(dpr,0,0,dpr,0,0);
       ctx.clearRect(0,0,W,H);
       showHome(drawTitle);
+      if(sail&&track){if(decorationStop!==sail.active){decorationStop=sail.active;decorationFloats=Array.from(track.children[decorationStop]?.querySelectorAll<HTMLElement>("[data-sail-float]")??[])}decorationFloats.forEach((el,i)=>{const x=(i+.5)/decorationFloats.length*W;el.style.setProperty("--wave-y",(reduce?0:surf(x)-level)+"px");el.style.setProperty("--wave-angle",(reduce?0:clamp(Math.atan2(surf(x+12)-surf(x-12),24)*57.3,-12,12))+"deg")})}
       if(caseScene){
         if(!caseFloats.length)caseFloats=floating();
         if(caseMeasureW!==W||caseWidths.length!==caseFloats.length){
