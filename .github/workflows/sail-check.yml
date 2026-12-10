@@ -6,21 +6,68 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: sail-check-${{ github.ref }}
+  group: sail-check-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm ci
-      - run: node --test scripts/test-ocean-motion.mjs
+      - run: node --test scripts/test-ocean-motion.mjs scripts/test-sail-state.mjs
       - run: python3 -m pip install Pillow==11.3.0
       - run: python3 scripts/generate-og.py
       - run: command -v pdftoppm >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
       - run: python3 scripts/generate-document-previews.py
       - run: npm run build
       - run: test -f out/index.html && test -f out/projects/aftercompile/index.html && test -f out/resume/index.html
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Serve static export under GitHub Pages path
+        run: |
+          mkdir -p "$RUNNER_TEMP/sail-site"
+          ln -s "$PWD/out" "$RUNNER_TEMP/sail-site/Portfolio"
+          nohup python3 -m http.server 4173 --bind 127.0.0.1 --directory "$RUNNER_TEMP/sail-site" > /tmp/sail-server.log 2>&1 &
+          for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/Portfolio/ >/dev/null && break; sleep 1; done
+      - run: node scripts/test-sail-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sail-browser-screenshots
+          path: sail-artifacts/
+          if-no-files-found: ignore
+  lighthouse:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [before, after]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.variant == 'before' && 'ab60a4f8a86099b6af2e3fd13e2a77addc18bea4' || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: python3 -m pip install Pillow==11.3.0
+      - run: command -v pdftoppm >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+      - run: python3 scripts/generate-og.py && python3 scripts/generate-document-previews.py && npm run build
+      - run: npm install --no-save --package-lock=false lighthouse@12.6.0
+      - name: Measure mobile Lighthouse
+        run: |
+          mkdir -p "$RUNNER_TEMP/lh-site" sail-artifacts
+          ln -s "$PWD/out" "$RUNNER_TEMP/lh-site/Portfolio"
+          nohup python3 -m http.server 4173 --bind 127.0.0.1 --directory "$RUNNER_TEMP/lh-site" >/tmp/lh-server.log 2>&1 &
+          for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/Portfolio/ >/dev/null && break; sleep 1; done
+          npx lighthouse http://127.0.0.1:4173/Portfolio/ --output=json --output-path=sail-artifacts/lighthouse.json --only-categories=performance,accessibility --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --quiet
+          node -e 'const r=require("./sail-artifacts/lighthouse.json"); console.log("LIGHTHOUSE PERFORMANCE="+Math.round(r.categories.performance.score*100)+" ACCESSIBILITY="+Math.round(r.categories.accessibility.score*100));'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-${{ matrix.variant }}
+          path: sail-artifacts/lighthouse.json
+          if-no-files-found: ignore

@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {test} from "node:test";
+import ts from "typescript";
+const src=readFileSync(new URL("../app/sail-state.ts",import.meta.url),"utf8");
+const js=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const {stops,hashIndex,panelIndex}=await import("data:text/javascript;base64,"+Buffer.from(js).toString("base64"));
+test("the six shareable stops stay in order",()=>assert.deepEqual(stops,["home","projects","about","achievements","community","contact"]));
+test("hashes resolve exactly",()=>{stops.forEach((s,i)=>assert.equal(hashIndex("#"+s),i));assert.equal(hashIndex(""),0);assert.equal(hashIndex("#unknown"),0)});
+test("snap positions clamp and round at every screen size",()=>{for(const w of [320,390,720,1440]){stops.forEach((_,i)=>assert.equal(panelIndex(w*i,w),i));assert.equal(panelIndex(w*.49,w),0);assert.equal(panelIndex(w*.51,w),1);assert.equal(panelIndex(-100,w),0);assert.equal(panelIndex(w*10,w),5)}});
