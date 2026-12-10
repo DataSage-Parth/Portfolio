@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {achievements} from "../data";
 import WaterScene from "../water";
+import {DocumentPreview,documentUrl,hasDocument,previewPages} from "../document-previews";
 
 export const metadata={title:"Achievements",description:"Milestones in software engineering and music."};
 
@@ -14,7 +15,10 @@ function AwardMark({singing}:{singing:boolean}){
  </svg>
 }
 const milestoneId=(i:number)=>"milestone-"+(i+1);
+const singingCertificate="PRDX26P-W-0062.pdf";
 export default function Page(){
+ const certificatePresent=hasDocument(singingCertificate);
+ const certificatePages=previewPages("singing");
  return <article className="wrap achievements-story">
   <div className="story-intro achievements-intro">
    <p className="eyebrow">03 / Achievements</p>
@@ -48,7 +52,13 @@ export default function Page(){
      <div className="achievement-entry-content">
       <p className="eyebrow">{singing?"Music & performance":"Technology & problem-solving"} / 2026</p>
       <h3>{a.title}</h3><p>{a.detail}</p>
-      {!singing&&a.title.includes("Cynthia")&&<Link className="button secondary" href="/projects/cynthia-gauntlet">Explore the hackathon project →</Link>}
+      {singing?<div className="achievement-certificate">
+       <p className="certificate-description">Winner · Paradox Unwind — The Showdown 4.0 — Solo Singing. Certificate of achievement issued by IITM BS Degree Program, Student Affairs.</p>
+       {certificatePresent?<details className="certificate-disclosure"><summary>View certificate</summary>
+        {certificatePages.length>0?<DocumentPreview pages={certificatePages} label="Solo Singing winner certificate"/>:<p><a href={documentUrl(singingCertificate)} target="_blank" rel="noopener noreferrer">Open certificate PDF ↗</a></p>}
+        <div className="actions"><a className="button secondary" href={documentUrl(singingCertificate)} download="Parth_Solo_Singing_Certificate.pdf">Download certificate ↓</a></div>
+       </details>:<p className="certificate-status">Certificate received · PDF upload pending</p>}
+      </div>:<><p className="certificate-status">Certificate awaited</p>{a.title.includes("Cynthia")&&<Link className="button secondary" href="/projects/cynthia-gauntlet">Explore the hackathon project →</Link>}</>}
      </div>
     </article>
    })}

@@ -6,3 +6,6 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 
+
+# Generated from the original PDFs during deployment
+public/document-previews/

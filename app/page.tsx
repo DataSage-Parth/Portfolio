@@ -1,7 +1,6 @@
 import Link from "next/link";
 import WaterScene from "./water";
 import {projects,achievements,stats,skills} from "./data";
-const resume=`${process.env.NEXT_PUBLIC_BASE_PATH||""}/Parth_Sharma_Resume.pdf`;
 export default function Home(){return <>
 <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({"@context":"https://schema.org","@type":"Person",name:"Parth Sharma",url:"https://datasage-parth.github.io/Portfolio/",affiliation:{"@type":"CollegeOrUniversity",name:"Indian Institute of Technology Madras"},sameAs:["https://github.com/DataSage-Parth","https://www.linkedin.com/in/parth-sharma-ds1605/","https://www.youtube.com/@Datapocalypse-01"]})}}/>
 <div className="fullbleed">
@@ -15,7 +14,7 @@ export default function Home(){return <>
    </div>
    <div className="hero-cta">
     <Link className="button" href="/projects">Explore the harbor →</Link>
-    <a className="button secondary" href={resume} download="Parth_Sharma_Resume.pdf">Résumé ↓</a>
+    <Link className="button secondary" href="/resume">View résumé →</Link>
    </div>
   </div>
  </WaterScene>

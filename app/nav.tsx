@@ -9,6 +9,6 @@ export default function NavLinks(){
       const active=path===l.href||path.startsWith(l.href+"/");
       return <Link key={l.href} href={l.href} className={(l.boat?"navboat ":"")+(active?"active":"")} aria-current={active?"page":undefined}>{l.boat&&<span aria-hidden="true"></span>}{l.label}</Link>;
     })}
-    <a className="navresume" href={`${process.env.NEXT_PUBLIC_BASE_PATH||""}/Parth_Sharma_Resume.pdf`} download="Parth_Sharma_Resume.pdf">Résumé ↓</a>
+    <Link className={"navresume"+(path==="/resume"?" active":"")} href="/resume" aria-current={path==="/resume"?"page":undefined}>Résumé</Link>
   </div>;
 }

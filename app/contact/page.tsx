@@ -17,7 +17,6 @@ const icons:Record<string,ReactNode>={
 function Icon({name}:{name:string}){return <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{icons[name]||icons.external}</svg>}
 
 export default function Page(){
- const resume=`${process.env.NEXT_PUBLIC_BASE_PATH||""}/Parth_Sharma_Resume.pdf`;
  const links=[{label:"Email",url:"mailto:"+profile.email},...profile.links];
  return <article className="wrap contact-story">
    <div className="story-intro contact-intro">
@@ -60,7 +59,7 @@ export default function Page(){
        <span className="story-number">02 / FROM THE SEABED</span>
        <h2>Take my résumé with you.</h2>
        <p>Education, projects, technical skills and achievements, in one place.</p>
-       <div className="actions"><Link className="button" href="/resume">View résumé →</Link><a className="button secondary" href={resume} download="Parth_Sharma_Resume.pdf">Download PDF ↓</a></div>
+       <div className="actions"><Link className="button" href="/resume">Preview &amp; download résumé →</Link></div>
      </section>
    </div>
    <p className="contact-signoff">Until our currents cross. <span>— Parth</span></p>
