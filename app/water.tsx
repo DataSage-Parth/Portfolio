@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useId,useRef,useState,type ReactNode} from "react";
+import {useEffect,useRef,useState,type ReactNode} from "react";
 import Link from "next/link";
 import Matter from "matter-js";
 import {projects} from "./data";
@@ -26,8 +26,6 @@ const BASE=process.env.NEXT_PUBLIC_BASE_PATH||"";
 export default function WaterScene({mode,title,children,className=""}:{mode:Mode;title?:string;children?:ReactNode;className?:string}){
   const wrap=useRef<HTMLDivElement>(null);
   const cv=useRef<HTMLCanvasElement>(null);
-  const titleSvg=useRef<SVGSVGElement>(null);
-  const titleId=useId().replace(/[^a-zA-Z0-9_-]/g,"");
   const [sel,setSel]=useState<string|null>(null);
   const selRef=useRef<string|null>(null);
   selRef.current=sel;
@@ -78,16 +76,12 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     };
 
     // ── title (water-filled letters)
-    const T={lines:[title||""],size:0,lh:0,w:0,h:0,cx:0,cy:0,paths:[] as {back:SVGPathElement;front:SVGPathElement}[]};
-    const svgNS="http://www.w3.org/2000/svg";
-    function svgNode<K extends keyof SVGElementTagNameMap>(tag:K,attrs:Record<string,string|number>){
-      const el=document.createElementNS(svgNS,tag);
-      for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));
-      return el;
-    }
+    // Paint a live wave texture into the actual glyphs using CanvasPattern.
+    // No SVG fragment URLs or alpha-mask compositing are required.
+    const texture=document.createElement("canvas");
+    const T={lines:[title||""],size:0,lh:0,w:0,h:0,cx:0,cy:0,texture,tc:texture.getContext("2d")};
     const layoutTitle=()=>{
-      const svg=titleSvg.current;
-      if(!title||!svg)return;
+      if(!title)return;
       const narrow=W<720;
       T.lines=narrow?title.split(" "):[title];
       ctx.font=`900 100px ${FONT}`;
@@ -97,27 +91,8 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       T.w=Math.ceil(wmax*T.size)+20;
       T.h=Math.ceil(T.lh*T.lines.length+T.size*.3);
       T.cx=W/2;T.cy=H*(narrow?.25:.325);
-      svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
-      svg.replaceChildren();T.paths=[];
-      const defs=svgNode("defs",{});svg.append(defs);
-      T.lines.forEach((line,j)=>{
-        const cy=T.cy+(j-(T.lines.length-1)/2)*T.lh;
-        const bottom=cy+T.size*.7;
-        const grad=svgNode("linearGradient",{id:titleId+"-liquid-"+j,gradientUnits:"userSpaceOnUse",x1:0,x2:0,y1:cy-T.size*.18,y2:bottom});
-        for(const [offset,color] of [["0%","#effffb"],["32%","#d5f4ed"],["100%","#81bdb9"]])grad.append(svgNode("stop",{offset,"stop-color":color}));
-        defs.append(grad);
-        const backClip=svgNode("clipPath",{id:titleId+"-back-"+j,clipPathUnits:"userSpaceOnUse"});
-        const frontClip=svgNode("clipPath",{id:titleId+"-front-"+j,clipPathUnits:"userSpaceOnUse"});
-        const back=svgNode("path",{d:`M0 ${cy}H${W}V${bottom}H0Z`});
-        const front=svgNode("path",{d:`M0 ${cy}H${W}V${bottom}H0Z`});
-        backClip.append(back);frontClip.append(front);defs.append(backClip,frontClip);T.paths.push({back,front});
-        const attrs={x:T.cx,y:cy,"text-anchor":"middle","dominant-baseline":"central","font-family":FONT,"font-weight":900,"font-size":T.size};
-        const glass=svgNode("text",{...attrs,fill:"#ffffff","fill-opacity":.07,stroke:"#b7e8e0","stroke-opacity":.74,"stroke-width":Math.max(1.5,T.size*.012),"stroke-linejoin":"round"});
-        const backText=svgNode("text",{...attrs,fill:"#75b9b4","fill-opacity":.8,"clip-path":`url(#${titleId}-back-${j})`});
-        const frontText=svgNode("text",{...attrs,fill:`url(#${titleId}-liquid-${j})`,"clip-path":`url(#${titleId}-front-${j})`});
-        for(const el of [glass,backText,frontText])el.textContent=line;
-        svg.append(glass,backText,frontText);
-      });
+      texture.width=Math.ceil(T.w*dpr);
+      texture.height=Math.ceil(T.h*dpr);
       wrapEl.style.setProperty("--name-top",(T.cy-T.h/2)+"px");
       wrapEl.style.setProperty("--name-bottom",(T.cy+T.h/2)+"px");
       wrapEl.style.setProperty("--water-line",level+"px");
@@ -289,24 +264,67 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     };
 
     const drawTitle=()=>{
-      if(!title||!T.paths.length)return;
+      if(!title||!T.size)return;
+      const left=T.cx-T.w/2,top=T.cy-T.h/2;
       const near=ptr.active?clamp(1-Math.abs(ptr.y-T.cy)/420,0,1):0;
-      for(let j=0;j<T.paths.length;j++){
-        const cy=T.cy+(j-(T.lines.length-1)/2)*T.lh;
-        const bottom=cy+T.size*.7;
-        const path=(off:number,phase:number)=>{
-          let d="";
-          for(let x=0;x<=W+6;x+=6){
-            const bump=near*T.size*.3*Math.exp(-(((x-ptr.x)/(T.size*1.3))**2));
-            const wave=clamp(surfH(x)*.5,-T.size*.18,T.size*.18);
-            const y=cy-T.size*.1+off+wave+Math.sin(x*.035+t*2.1+phase)*T.size*.033+Math.sin(x*.08-t*1.7)*T.size*.014-bump;
-            d+=(x?"L":"M")+x+" "+y.toFixed(2);
+      const o=T.tc,L=T.lines.length;
+      if(o){
+        o.setTransform(dpr,0,0,dpr,0,0);
+        o.clearRect(0,0,T.w,T.h);
+        for(let j=0;j<L;j++){
+          const cy=T.h/2+(j-(L-1)/2)*T.lh;
+          const rowTop=j===0?0:cy-T.lh/2,rowBottom=j===L-1?T.h:cy+T.lh/2;
+          const waveAt=(x:number,off:number,phase:number)=>{
+            const gx=left+x;
+            const raw=surfH(gx);
+            const wave=Number.isFinite(raw)?clamp(raw*.5,-T.size*.18,T.size*.18):0;
+            const bump=near*T.size*.24*Math.exp(-(((gx-ptr.x)/(T.size*1.3))**2));
+            return cy-T.size*.1+off+wave+Math.sin(gx*.035+t*2.1+phase)*T.size*.035+Math.sin(gx*.08-t*1.7)*T.size*.013-bump;
+          };
+          o.save();o.beginPath();o.rect(0,rowTop,T.w,rowBottom-rowTop);o.clip();
+          for(const [off,phase,c0,c1] of [[-T.size*.045,1.6,"#b3ebe2","#579b9b"],[0,0,"#f3fffc","#91c8c4"]] as const){
+            const g=o.createLinearGradient(0,cy-T.size*.16,0,rowBottom);
+            g.addColorStop(0,c0);g.addColorStop(1,c1);
+            o.fillStyle=g;o.beginPath();o.moveTo(0,rowBottom);
+            for(let x=0;x<=T.w+4;x+=4)o.lineTo(x,waveAt(x,off,phase));
+            o.lineTo(T.w+4,rowBottom);o.closePath();o.fill();
           }
-          return d+`L${W+6} ${bottom}H0Z`;
-        };
-        T.paths[j].back.setAttribute("d",path(-T.size*.045,1.6));
-        T.paths[j].front.setAttribute("d",path(0,0));
+          o.strokeStyle="#ffffff";o.lineWidth=Math.max(1,T.size*.012);o.beginPath();
+          for(let x=0;x<=T.w+4;x+=4){const y=waveAt(x,0,0);x?o.lineTo(x,y):o.moveTo(x,y)}
+          o.stroke();o.restore();
+        }
       }
+      ctx.save();
+      ctx.font=`900 ${T.size}px ${FONT}`;ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.strokeStyle="rgba(207,247,240,.68)";ctx.lineWidth=Math.max(1.5,T.size*.012);ctx.lineJoin="round";
+      ctx.shadowColor="rgba(164,242,232,.35)";ctx.shadowBlur=18;
+      for(let j=0;j<L;j++){
+        const cy=T.cy+(j-(L-1)/2)*T.lh;
+        ctx.fillStyle="rgba(255,255,255,.07)";
+        ctx.fillText(T.lines[j],T.cx,cy);ctx.strokeText(T.lines[j],T.cx,cy);
+      }
+      ctx.shadowBlur=0;
+      // Glyphs are filled directly with the moving water texture. A solid
+      // lower-half gradient is a safe fallback if pattern creation is unavailable.
+      let pattern:CanvasPattern|null=null;
+      if(o&&typeof DOMMatrix!=="undefined"){
+        try{
+          pattern=ctx.createPattern(texture,"no-repeat");
+          if(pattern)pattern.setTransform(new DOMMatrix([1/dpr,0,0,1/dpr,left,top]));
+        }catch{pattern=null}
+      }
+      for(let j=0;j<L;j++){
+        const cy=T.cy+(j-(L-1)/2)*T.lh;
+        if(pattern){ctx.fillStyle=pattern}
+        else{
+          const g=ctx.createLinearGradient(0,cy-T.size*.5,0,cy+T.size*.5);
+          const edge=clamp(.40+Math.sin(t*2)*.025,.28,.58);
+          g.addColorStop(0,"rgba(255,255,255,0)");g.addColorStop(edge,"rgba(255,255,255,0)");
+          g.addColorStop(Math.min(1,edge+.015),"#effffb");g.addColorStop(1,"#91c8c4");ctx.fillStyle=g;
+        }
+        ctx.fillText(T.lines[j],T.cx,cy);
+      }
+      ctx.restore();
     };
 
     const drawBoat=(it:Item)=>{
@@ -538,7 +556,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     resize();
 
     // test hook (harmless in production): lets automated checks read scene state
-    (wrapEl as unknown as {__scene?:unknown}).__scene={items:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,frac:i.prevFrac})),level:()=>level,title:()=>({w:T.w,h:T.h,size:T.size,lh:T.lh,cy:T.cy,lines:T.lines,cw:Math.ceil(T.w*dpr),ch:Math.ceil(T.h*dpr),svg:titleSvg.current?.outerHTML??""}),peak:()=>{let m=0;for(let i=0;i<N;i++)m=Math.min(m,hg[i]);return m}};
+    (wrapEl as unknown as {__scene?:unknown}).__scene={items:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,frac:i.prevFrac})),level:()=>level,title:()=>({w:T.w,h:T.h,size:T.size,lh:T.lh,cy:T.cy,lines:T.lines,cw:T.texture.width,ch:T.texture.height,png:T.texture.toDataURL()}),peak:()=>{let m=0;for(let i=0;i<N;i++)m=Math.min(m,hg[i]);return m}};
 
     const loop=(now:number)=>{
       if(disposed)return;
@@ -559,12 +577,11 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       canvas.removeEventListener("pointerup",onUp);canvas.removeEventListener("pointercancel",onCancel);canvas.removeEventListener("pointerleave",onLeave);
       Composite.clear(engine.world,false);Engine.clear(engine);
     };
-  },[mode,title,titleId]);
+  },[mode,title]);
 
   return(
     <div ref={wrap} className={`scene scene-${mode} ${className}`}>
       <canvas ref={cv} className="scene-canvas" aria-hidden="true"/>
-      {title&&<svg ref={titleSvg} aria-hidden="true" className="liquid-name" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:1,filter:"drop-shadow(0 0 9px rgba(164,242,232,.22))"}}/>}
       {children}
       {mode!=="case"&&<ul className="sr-only">{projects.map(p=><li key={p.slug}><Link href={"/projects/"+p.slug}>{p.name}</Link></li>)}</ul>}
       {selected&&<aside className="boat-card" role="dialog" aria-label={selected.name}>
