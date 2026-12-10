@@ -1,22 +1,31 @@
-# CareerDock discovery
-Snapshot: DataSage-Parth/Carrer-Dock main, 163f5562. Sources: README, requirements.txt, app.py, models.py, routes/student_routes.py, company_routes.py, admin_routes.py, api_routes.py.
-## Purpose
-Campus recruitment portal for students, companies and administrators.
-## Stack
-Flask 3.1.1, Flask-SQLAlchemy 3.1.1, Flask-Login 0.6.3, SQLAlchemy 2.0.41, Werkzeug 3.1.3, Jinja2 3.1.6; SQLite and Bootstrap documented.
-## Architecture
-app.py registers auth/admin/student/company/API blueprints and Flask-Login user loader; db/database.py handles initialization. Server-rendered templates per role. Models User, Company, Student, Drive, Application, Placement. Student routes list drives, apply, view applications/profile/placements; company routes create/edit/close drives, update application status and mark selected; admin approves companies/drives and manages accounts. API blueprint declares GET drives, students, drive applications and student profile.
+# The Workbench — CareerDock discovery
+Source: [repo](https://github.com/DataSage-Parth/Carrer-Dock) at inspected main tree; [models](https://github.com/DataSage-Parth/Carrer-Dock/blob/main/models.py), [routes](https://github.com/DataSage-Parth/Carrer-Dock/tree/main/routes), [README](https://github.com/DataSage-Parth/Carrer-Dock/blob/main/README.md).
+
+## Purpose / stack
+Flask-based campus recruitment portal with separate student, company and administrator workflows. Flask 3.1, Flask-SQLAlchemy/SQLAlchemy, Flask-Login, Werkzeug password hashing, Jinja2 templates, Bootstrap and SQLite.
+
+## Architecture / entry points / data models / routes
+`app.py` wires `auth_routes`, `admin_routes`, `student_routes`, `company_routes`, `api_routes`; `db/database.py` manages persistence; templates render dashboards server-side. `models.py` defines `User` (role + active), `Student`, `Company`, `Drive`, `Application`, `Placement` with SQLAlchemy relationships. A unique `(student_id, drive_id)` constraint protects against duplicate applications. Auth covers login and registration; student can browse, apply and view status; company creates/manages drives, handles applicants and placements; admin approves companies/drives and manages participants. API blueprint advertises GET drives, students, drive applications and student profiles; examine authorization before exposing.
+
 ## Browser feasibility
-Requires Flask sessions and relational database; simulate with local fixtures. Drive fields id, company_id, title, description, eligibility, deadline, status; Application fields id, student_id, drive_id, applied_on, status. Placement includes package and status.
+Real application depends on Flask sessions, SQLite and server-managed role authorization. A **Simulated demo** can show locally scoped application workflow and duplicate prevention with invented demo records clearly marked as fixtures; don't falsely claim real accounts or active database connection.
+
 ## Observed engineering choices
-- Separate role blueprints and role checks.
-- Jinja server rendering rather than SPA.
-- Company/Student profiles separated from User; Drive/Application/Placement separate lifecycle entities.
-- Admin approval and application status workflow.
-[FILL: author decision rationale].
-## Failure evidence
-Recent history documents README typo/clone fix and dashboard upgrades, not a verified application bug. [FILL: real bug, reproduction and fix].
-## Tests
-No dedicated test setup found in tree; not run.
-## Exposure risks
-README includes demo credentials; app has secret-key configuration. Do not copy credentials or student profiles/resume links/CGPA. Several state-changing routes declare default GET (apply, close/delete drive, update status); review CSRF/method safety and API authorization before public deployment. [FILL: real applications/placements].
+1. Server-rendered Jinja2 rather than an SPA.
+2. Role-specific Flask blueprints and access checks.
+3. Separate User/Profile models and three recruitment workflow entities.
+4. Database uniqueness constraint for one application per student per drive.
+5. Administrative approval/status transitions before recruitment action.
+
+## Failures / tests
+Historical README mentions dashboard changes; not evidence of incident resolution. [FILL: demonstrated bug, code-fix commit and test]. No dedicated `tests/` or GitHub test workflow found in repository tree; tests not run.
+
+## Unsafe to expose
+README includes development/demo credentials; **do not replicate them**. User records can include emails, resume links and academic records. Some mutating routes are GET (such as apply/close/delete/status updates): CSRF and HTTP method design need review. README documents public-facing GET student endpoints; verify route permission and PII handling. Client demo data must be entirely synthetic.
+
+## Open [FILL] items
+- [FILL: real application, drive, placement numbers]
+- [FILL: reproduced bug and fix evidence]
+- [FILL: authorization and CSRF test results]
+- [FILL: verified academic grade source if displayed]
+- [FILL: owner-confirmed architecture decisions]
