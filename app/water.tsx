@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState,type ReactNode} from "react";
+import {useEffect,useId,useRef,useState,type ReactNode} from "react";
 import Link from "next/link";
 import Matter from "matter-js";
 import {projects} from "./data";
@@ -26,6 +26,8 @@ const BASE=process.env.NEXT_PUBLIC_BASE_PATH||"";
 export default function WaterScene({mode,title,children,className=""}:{mode:Mode;title?:string;children?:ReactNode;className?:string}){
   const wrap=useRef<HTMLDivElement>(null);
   const cv=useRef<HTMLCanvasElement>(null);
+  const titleSvg=useRef<SVGSVGElement>(null);
+  const titleId=useId().replace(/[^a-zA-Z0-9_-]/g,"");
   const [sel,setSel]=useState<string|null>(null);
   const selRef=useRef<string|null>(null);
   selRef.current=sel;
@@ -76,27 +78,46 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     };
 
     // ── title (water-filled letters)
-    const T={lines:[title||""],size:0,lh:0,w:0,h:0,cx:0,cy:0,off:document.createElement("canvas"),mask:document.createElement("canvas"),octx:null as CanvasRenderingContext2D|null};
-    T.octx=T.off.getContext("2d");
+    const T={lines:[title||""],size:0,lh:0,w:0,h:0,cx:0,cy:0,paths:[] as {back:SVGPathElement;front:SVGPathElement}[]};
+    const svgNS="http://www.w3.org/2000/svg";
+    function svgNode<K extends keyof SVGElementTagNameMap>(tag:K,attrs:Record<string,string|number>){
+      const el=document.createElementNS(svgNS,tag);
+      for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));
+      return el;
+    }
     const layoutTitle=()=>{
-      if(!title)return;
+      const svg=titleSvg.current;
+      if(!title||!svg)return;
       const narrow=W<720;
       T.lines=narrow?title.split(" "):[title];
-      const m=document.createElement("canvas").getContext("2d")!;
-      m.font=`900 100px ${FONT}`;
-      const wmax=Math.max(...T.lines.map(l=>m.measureText(l).width))/100;
+      ctx.font=`900 100px ${FONT}`;
+      const wmax=Math.max(...T.lines.map(l=>ctx.measureText(l).width))/100;
       T.size=Math.max(40,Math.min((W*.9)/wmax,H*(narrow?.18:.27),210));
       T.lh=T.size*(narrow?.96:1);
       T.w=Math.ceil(wmax*T.size)+20;
       T.h=Math.ceil(T.lh*T.lines.length+T.size*.3);
       T.cx=W/2;T.cy=H*(narrow?.25:.325);
-      T.off.width=Math.ceil(T.w*dpr);T.off.height=Math.ceil(T.h*dpr);
-      // letter mask is static: render it once per layout, apply in one pass (destination-in per line would erase earlier lines)
-      T.mask.width=T.off.width;T.mask.height=T.off.height;
-      const mc=T.mask.getContext("2d")!;
-      mc.setTransform(dpr,0,0,dpr,0,0);mc.clearRect(0,0,T.w,T.h);
-      mc.fillStyle="#000";mc.font=`900 ${T.size}px ${FONT}`;mc.textAlign="center";mc.textBaseline="middle";
-      for(let j=0;j<T.lines.length;j++)mc.fillText(T.lines[j],T.w/2,T.h/2+(j-(T.lines.length-1)/2)*T.lh);
+      svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+      svg.replaceChildren();T.paths=[];
+      const defs=svgNode("defs",{});svg.append(defs);
+      T.lines.forEach((line,j)=>{
+        const cy=T.cy+(j-(T.lines.length-1)/2)*T.lh;
+        const bottom=cy+T.size*.7;
+        const grad=svgNode("linearGradient",{id:titleId+"-liquid-"+j,gradientUnits:"userSpaceOnUse",x1:0,x2:0,y1:cy-T.size*.18,y2:bottom});
+        for(const [offset,color] of [["0%","#effffb"],["32%","#d5f4ed"],["100%","#81bdb9"]])grad.append(svgNode("stop",{offset,"stop-color":color}));
+        defs.append(grad);
+        const backClip=svgNode("clipPath",{id:titleId+"-back-"+j,clipPathUnits:"userSpaceOnUse"});
+        const frontClip=svgNode("clipPath",{id:titleId+"-front-"+j,clipPathUnits:"userSpaceOnUse"});
+        const back=svgNode("path",{d:`M0 ${cy}H${W}V${bottom}H0Z`});
+        const front=svgNode("path",{d:`M0 ${cy}H${W}V${bottom}H0Z`});
+        backClip.append(back);frontClip.append(front);defs.append(backClip,frontClip);T.paths.push({back,front});
+        const attrs={x:T.cx,y:cy,"text-anchor":"middle","dominant-baseline":"central","font-family":FONT,"font-weight":900,"font-size":T.size};
+        const glass=svgNode("text",{...attrs,fill:"#ffffff","fill-opacity":.07,stroke:"#b7e8e0","stroke-opacity":.74,"stroke-width":Math.max(1.5,T.size*.012),"stroke-linejoin":"round"});
+        const backText=svgNode("text",{...attrs,fill:"#75b9b4","fill-opacity":.8,"clip-path":`url(#${titleId}-back-${j})`});
+        const frontText=svgNode("text",{...attrs,fill:`url(#${titleId}-liquid-${j})`,"clip-path":`url(#${titleId}-front-${j})`});
+        for(const el of [glass,backText,frontText])el.textContent=line;
+        svg.append(glass,backText,frontText);
+      });
       wrapEl.style.setProperty("--name-top",(T.cy-T.h/2)+"px");
       wrapEl.style.setProperty("--name-bottom",(T.cy+T.h/2)+"px");
       wrapEl.style.setProperty("--water-line",level+"px");
@@ -268,47 +289,24 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     };
 
     const drawTitle=()=>{
-      if(!title||!T.octx)return;
-      const o=T.octx;
-      o.setTransform(dpr,0,0,dpr,0,0);
-      o.globalCompositeOperation="source-over";
-      o.clearRect(0,0,T.w,T.h);
-      const left=T.cx-T.w/2,top=T.cy-T.h/2;
+      if(!title||!T.paths.length)return;
       const near=ptr.active?clamp(1-Math.abs(ptr.y-T.cy)/420,0,1):0;
-      const L=T.lines.length;
-      for(let j=0;j<L;j++){
-        const cy=T.h/2+(j-(L-1)/2)*T.lh;
-        const yTop=cy-T.size*.62,yBot=cy+T.size*.62;
-        const waveAt=(x:number,off:number)=>{
-          const gx=left+x;
-          const bump=near*T.size*.3*Math.exp(-(((gx-ptr.x)/(T.size*1.3))**2));
-          return cy-T.size*.1+off+surfH(gx)*.5+Math.sin(gx*.035+t*2.1+off)*T.size*.018+Math.sin(gx*.08-t*1.7)*T.size*.01-bump;
+      for(let j=0;j<T.paths.length;j++){
+        const cy=T.cy+(j-(T.lines.length-1)/2)*T.lh;
+        const bottom=cy+T.size*.7;
+        const path=(off:number,phase:number)=>{
+          let d="";
+          for(let x=0;x<=W+6;x+=6){
+            const bump=near*T.size*.3*Math.exp(-(((x-ptr.x)/(T.size*1.3))**2));
+            const wave=clamp(surfH(x)*.5,-T.size*.18,T.size*.18);
+            const y=cy-T.size*.1+off+wave+Math.sin(x*.035+t*2.1+phase)*T.size*.033+Math.sin(x*.08-t*1.7)*T.size*.014-bump;
+            d+=(x?"L":"M")+x+" "+y.toFixed(2);
+          }
+          return d+`L${W+6} ${bottom}H0Z`;
         };
-        for(const [off,c0,c1] of [[T.size*.035,"rgba(135,209,205,.55)","rgba(35,91,94,.75)"],[0,"rgba(223,255,250,.96)","rgba(124,192,190,.96)"]] as const){
-          const g=o.createLinearGradient(0,yTop,0,yBot);
-          g.addColorStop(0,c0);g.addColorStop(1,c1);
-          o.fillStyle=g;
-          o.beginPath();o.moveTo(0,yBot);
-          for(let x=0;x<=T.w;x+=5)o.lineTo(x,waveAt(x,off));
-          o.lineTo(T.w,yBot);o.closePath();o.fill();
-        }
-        o.strokeStyle="rgba(255,255,255,.95)";o.lineWidth=2;
-        o.beginPath();
-        for(let x=0;x<=T.w;x+=5){const y=waveAt(x,0);x?o.lineTo(x,y):o.moveTo(x,y)}
-        o.stroke();
+        T.paths[j].back.setAttribute("d",path(-T.size*.045,1.6));
+        T.paths[j].front.setAttribute("d",path(0,0));
       }
-      o.globalCompositeOperation="destination-in";
-      o.setTransform(1,0,0,1,0,0);o.drawImage(T.mask,0,0);
-      o.globalCompositeOperation="source-over";
-
-      ctx.save();
-      ctx.font=`900 ${T.size}px ${FONT}`;ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.fillStyle="rgba(255,255,255,.07)";
-      ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=Math.max(1.5,T.size*.012);ctx.lineJoin="round";
-      ctx.shadowColor="rgba(164,242,232,.55)";ctx.shadowBlur=22;
-      for(let j=0;j<L;j++){const y=T.cy+(j-(L-1)/2)*T.lh;ctx.fillText(T.lines[j],T.cx,y);ctx.strokeText(T.lines[j],T.cx,y)}
-      ctx.restore();
-      ctx.drawImage(T.off,left,top,T.w,T.h);
     };
 
     const drawBoat=(it:Item)=>{
@@ -533,14 +531,14 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     canvas.addEventListener("pointercancel",onCancel);
     canvas.addEventListener("pointerleave",onLeave);
 
-    const ro=new ResizeObserver(()=>resize());
+    const ro=new ResizeObserver(()=>{resize();if(reduce&&!raf)raf=requestAnimationFrame(loop)});
     ro.observe(wrapEl);
     const io=new IntersectionObserver(es=>{visible=es[0]?.isIntersecting??true});
     io.observe(wrapEl);
     resize();
 
     // test hook (harmless in production): lets automated checks read scene state
-    (wrapEl as unknown as {__scene?:unknown}).__scene={items:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,frac:i.prevFrac})),level:()=>level,title:()=>({w:T.w,h:T.h,size:T.size,lh:T.lh,cy:T.cy,lines:T.lines,cw:T.off.width,ch:T.off.height,png:T.off.toDataURL()}),peak:()=>{let m=0;for(let i=0;i<N;i++)m=Math.min(m,hg[i]);return m}};
+    (wrapEl as unknown as {__scene?:unknown}).__scene={items:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,frac:i.prevFrac})),level:()=>level,title:()=>({w:T.w,h:T.h,size:T.size,lh:T.lh,cy:T.cy,lines:T.lines,cw:Math.ceil(T.w*dpr),ch:Math.ceil(T.h*dpr),svg:titleSvg.current?.outerHTML??""}),peak:()=>{let m=0;for(let i=0;i<N;i++)m=Math.min(m,hg[i]);return m}};
 
     const loop=(now:number)=>{
       if(disposed)return;
@@ -561,11 +559,12 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       canvas.removeEventListener("pointerup",onUp);canvas.removeEventListener("pointercancel",onCancel);canvas.removeEventListener("pointerleave",onLeave);
       Composite.clear(engine.world,false);Engine.clear(engine);
     };
-  },[mode,title]);
+  },[mode,title,titleId]);
 
   return(
     <div ref={wrap} className={`scene scene-${mode} ${className}`}>
       <canvas ref={cv} className="scene-canvas" aria-hidden="true"/>
+      {title&&<svg ref={titleSvg} aria-hidden="true" className="liquid-name" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:1,filter:"drop-shadow(0 0 9px rgba(164,242,232,.22))"}}/>}
       {children}
       {mode!=="case"&&<ul className="sr-only">{projects.map(p=><li key={p.slug}><Link href={"/projects/"+p.slug}>{p.name}</Link></li>)}</ul>}
       {selected&&<aside className="boat-card" role="dialog" aria-label={selected.name}>
