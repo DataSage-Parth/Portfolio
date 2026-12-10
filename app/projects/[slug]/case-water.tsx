@@ -15,7 +15,7 @@ export default function CaseWater({repo,live,overview,architecture,impact}:{repo
  const tabs:{id:Tab;label:string}[]=[{id:"overview",label:"About"},{id:"architecture",label:"Architecture"},{id:"impact",label:"Insights"}];
  const open=(tab:Tab)=>{if(active===tab){setActive(null);return}setActive(tab);requestAnimationFrame(()=>{panel.current?.focus({preventScroll:true});panel.current?.scrollIntoView({block:"start",behavior:"auto"})})};
  const close=()=>{if(active)buttons.current[active]?.focus({preventScroll:true});setActive(null)};
- return <><div className="fullbleed case-sea"><WaterScene mode="case"><p className="case-sea-hint">Choose a floating card to explore this project.</p><div className="case-floats" aria-label="Project exploration controls">
+ return <><div className="fullbleed open-ocean case-sea"><WaterScene mode="case"><p className="case-sea-hint">Choose a floating card to explore this project.</p><div className="case-floats" aria-label="Project exploration controls">
  {tabs.map(t=><div key={t.id} data-wave-float className="case-float"><button ref={el=>{buttons.current[t.id]=el}} type="button" className="case-float-control" aria-expanded={active===t.id} aria-controls={id} onClick={()=>open(t.id)}><Icon kind={t.id}/><span>{t.label}</span></button></div>)}
  <div data-wave-float className="case-float"><a className="case-float-control" href={repo} target="_blank" rel="noopener noreferrer"><Icon kind="github"/><span>GitHub</span></a></div>
  {live&&<div data-wave-float className="case-float"><a className="case-float-control" href={live} target="_blank" rel="noopener noreferrer"><Icon kind="live"/><span>Live</span></a></div>}

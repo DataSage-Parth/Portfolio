@@ -25,7 +25,7 @@ export default function Page(){
      <h1>Every wave starts<br/>with a <span>connection.</span></h1>
      <p className="lead">Open to software engineering internships, collaborations and conversations about technology. Send a signal and let's see where the current takes us.</p>
    </div>
-   <div className="contact-window">
+   <div className="fullbleed open-ocean contact-open-ocean">
      <WaterScene mode="case" className="contact-sea">
        <div className="contact-window-label"><span aria-hidden="true"/> OPEN WATER <small>05 / CONNECT</small></div>
        <p className="contact-sea-hint">Tap a floating signal to reach me.</p>
