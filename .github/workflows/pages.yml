@@ -19,6 +19,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - run: node --test scripts/test-ocean-motion.mjs
       - run: python3 -m pip install Pillow==11.3.0
       - run: python3 scripts/generate-og.py
       - run: npm run build

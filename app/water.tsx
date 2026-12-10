@@ -4,6 +4,7 @@ import Link from "next/link";
 import Matter from "matter-js";
 import {projects} from "./data";
 import {marks,accents,shortNames,realLogos} from "./marks";
+import {tiltGravity,waterRest,windowMotion,type WindowSample} from "./ocean-motion";
 
 /**
  * WaterScene — a self-contained 2D water world.
@@ -27,6 +28,8 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
   const wrap=useRef<HTMLDivElement>(null);
   const cv=useRef<HTMLCanvasElement>(null);
   const [sel,setSel]=useState<string|null>(null);
+  const [tiltStatus,setTiltStatus]=useState<"hidden"|"enable"|"on"|"off"|"unavailable">("hidden");
+  const tiltAction=useRef<()=>void>(()=>{});
   const selRef=useRef<string|null>(null);
   selRef.current=sel;
   const selected=projects.find(p=>p.slug===sel)||null;
@@ -56,6 +59,45 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     const parts:Particle[]=[];
     let drag:{it:Item;ox:number;oy:number;sx:number;sy:number;t0:number;moved:number}|null=null;
     let hover:Item|null=null;
+
+    // Motion is local to this browser; no sensor samples leave the page.
+    let phoneTilt=0,gravityX=0,windowX=0,windowY=0,caseDrift=0;
+    let lastWindow:WindowSample|null=null;
+    let tiltEnabled=false,hasOrientation=false;
+    let lastOrientation=0;
+    const mobile=window.matchMedia("(pointer: coarse)").matches;
+    const orientationCtor=window.DeviceOrientationEvent as (typeof DeviceOrientationEvent & {requestPermission?:()=>Promise<string>})|undefined;
+    const sensorAvailable=typeof orientationCtor!=="undefined";
+    const screenAngle=()=>window.screen.orientation?.angle??(typeof window.orientation==="number"?window.orientation:0);
+    const onOrientation=(e:DeviceOrientationEvent)=>{
+      if(!tiltEnabled||disposed||e.beta===null||e.gamma===null||!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;
+      phoneTilt=tiltGravity(e.beta,e.gamma,screenAngle());
+      lastOrientation=performance.now();
+      if(!hasOrientation){hasOrientation=true;setTiltStatus("on")}
+    };
+    const stopTilt=()=>{tiltEnabled=false;phoneTilt=0;hasOrientation=false;lastOrientation=0;window.removeEventListener("deviceorientation",onOrientation)};
+    const startTilt=()=>{tiltEnabled=true;hasOrientation=false;window.addEventListener("deviceorientation",onOrientation,{passive:true});setTiltStatus("enable")};
+    setTiltStatus("hidden");
+    if(mobile&&!reduce&&sensorAvailable){
+      setTiltStatus("enable");
+      // Android and other permission-free browsers can start immediately.
+      if(typeof orientationCtor.requestPermission!=="function")startTilt();
+      tiltAction.current=()=>{
+        if(hasOrientation){stopTilt();setTiltStatus("off");return}
+        if(typeof orientationCtor.requestPermission==="function"){
+          // iOS requires the request to originate directly from a tap.
+          void orientationCtor.requestPermission().then(result=>{
+            if(disposed)return;
+            if(result==="granted")startTilt();else{stopTilt();setTiltStatus("unavailable")}
+          }).catch(()=>{if(!disposed){stopTilt();setTiltStatus("unavailable")}});
+        }else{stopTilt();startTilt()}
+      };
+    }else if(mobile&&!reduce){setTiltStatus("unavailable")}
+    const onVisibility=()=>{
+      lastWindow=null;windowX=0;windowY=0;phoneTilt=0;
+      if(!document.hidden){last=performance.now();acc=0}
+    };
+    document.addEventListener("visibilitychange",onVisibility);
 
     const bubbles=Array.from({length:reduce?6:24},()=>({x:Math.random(),y:Math.random(),s:.25+Math.random()*.8,r:1+Math.random()*2.6,p:Math.random()*6}));
     const fish=Array.from({length:reduce?4:hero?9:13},(_,i)=>({nx:Math.random(),d:.12+Math.random()*.78,dir:Math.random()<.5?-1:1,sp:.35+Math.random()*.75,size:7+Math.random()*9,hue:i%3,p:Math.random()*6,vx:0}));
@@ -99,8 +141,8 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     };
 
     // ── build physics world
-    const buildWorld=(first:boolean)=>{
-      const prev=items.map(it=>({slug:it.slug,rx:it.body.position.x/(W||1),ry:it.body.position.y/(H||1)}));
+    const buildWorld=(first:boolean,previousW=W,previousH=H)=>{
+      const prev=items.map(it=>({slug:it.slug,rx:it.body.position.x/(previousW||1),ry:it.body.position.y/(previousH||1)}));
       Composite.clear(engine.world,false);
       walls=[
         Bodies.rectangle(W/2,H+30,W*3,60,{isStatic:true}),
@@ -139,15 +181,24 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     const resize=()=>{
       const r=wrapEl.getBoundingClientRect();
       const nw=Math.max(300,r.width),nh=Math.max(280,r.height);
-      const first=W===0;
-      W=nw;H=nh;dpr=Math.min(2,window.devicePixelRatio||1);
+      const first=W===0,previousW=W,previousH=H;
+      const nextDpr=Math.min(2,window.devicePixelRatio||1);
+      if(!first&&Math.abs(nw-W)<.5&&Math.abs(nh-H)<.5&&nextDpr===dpr)return;
+      W=nw;H=nh;dpr=nextDpr;
       canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);
       level=H*(caseScene?.56:hero?(W<720?.73:.71):.38);
       wrapEl.style.setProperty("--water-line",level+"px");
       const nn=Math.ceil(W/STEP)+2;
-      if(nn!==N){N=nn;hg=new Float32Array(N);vl=new Float32Array(N);ld=new Float32Array(N);rd=new Float32Array(N)}
+      if(nn!==N){
+        const oldH=hg,oldV=vl,oldN=N;
+        N=nn;hg=new Float32Array(N);vl=new Float32Array(N);ld=new Float32Array(N);rd=new Float32Array(N);
+        if(oldN>1)for(let i=0;i<N;i++){
+          const p=i/(N-1)*(oldN-1),a=Math.floor(p),b=Math.min(oldN-1,a+1),q=p-a;
+          hg[i]=oldH[a]*(1-q)+oldH[b]*q;vl[i]=oldV[a]*(1-q)+oldV[b]*q;
+        }
+      }
       layoutTitle();
-      buildWorld(first);
+      buildWorld(first,previousW,previousH);
       if(first)loadLogos();
     };
 
@@ -156,6 +207,12 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     const stepPhysics=()=>{
       t+=1/60;
       ptr.vx*=.85;ptr.vy*=.85;
+      // Gravity tilts the resting water surface and acts on the same Matter bodies.
+      const sensor=hasOrientation&&performance.now()-lastOrientation<2500?phoneTilt:0;
+      const target=clamp(sensor*.85+windowX,-.9,.9);
+      gravityX+=(target-gravityX)*.075;
+      engine.gravity.x=gravityX*.65;
+      caseDrift+=(gravityX-caseDrift)*.045;
       // cursor ⇄ water
       if(ptr.active){
         const R=hero?170:150;
@@ -176,7 +233,14 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
         }
       }
       // waves
-      for(let i=0;i<N;i++){vl[i]+=-K*hg[i]-D*vl[i];vl[i]=clamp(vl[i],-30,30);hg[i]=clamp(hg[i]+vl[i],-H*.4,H*.4)}
+      for(let i=0;i<N;i++){
+        const x=Math.min(W,i*STEP);
+        const rest=waterRest(x,W,H,level,gravityX);
+        const verticalImpulse=windowY*.55*Math.cos(x/W*Math.PI*2);
+        vl[i]+=K*(rest-hg[i])-D*vl[i]+verticalImpulse;
+        vl[i]=clamp(vl[i],-30,30);
+        hg[i]=clamp(hg[i]+vl[i],-H*.4,H*.4);
+      }
       for(let p=0;p<4;p++){
         for(let i=1;i<N;i++)ld[i]=S*(hg[i]-hg[i-1]);
         for(let i=0;i<N-1;i++)rd[i]=S*(hg[i]-hg[i+1]);
@@ -236,7 +300,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
           p.vx+=clamp((ptr.x-p.x)*.0011,-.06,.06);
           p.vy+=clamp((ptr.y-p.y)*.0009,-.06,.06);
         }
-        p.vy+=.14;p.x+=p.vx;p.y+=p.vy;p.life--;
+        p.vx+=gravityX*.075;p.vy+=.14;p.x+=p.vx;p.y+=p.vy;p.life--;
         if(p.life<=0||(p.vy>0&&p.y>surf(p.x)+2)||p.x<-20||p.x>W+20){
           if(p.life>0&&p.vy>1)disturb(p.x,p.vy*.18,12);
           parts.splice(i,1);
@@ -247,7 +311,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
         let px=f.nx*W;
         let want=f.dir*f.sp*.7;
         if(ptr.active&&ptr.y>level+10&&!ptr.touch){const d=ptr.x-px;if(Math.abs(d)<W*.5)want=clamp(d*.02,-1.8,1.8)}
-        const v=want;
+        const v=want+gravityX*.24;
         px+=v;
         if(px<20){px=20;f.dir=1}
         if(px>W-20){px=W-20;f.dir=-1}
@@ -386,7 +450,17 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       drawTitle();
       if(caseScene){
         if(!caseFloats.length)caseFloats=floating();
-        caseFloats.forEach((el,i)=>{const x=(i+.5)/caseFloats.length*W;const drop=reduce?0:Math.max(0,1-t*2+i*.08);el.style.setProperty("--wave-y",`${surf(x)-level-drop*drop*70}px`);el.style.setProperty("--wave-angle",`${reduce?0:clamp(Math.atan2(surf(x+12)-surf(x-12),24)*57.3,-7,7)}deg`);});
+        caseFloats.forEach((el,i)=>{
+          const slot=W/caseFloats.length,center=(i+.5)*slot;
+          // Keep accessible link targets in their lanes while they ride the current.
+          const gap=Math.max(0,slot-(el.firstElementChild?.getBoundingClientRect().width??slot));
+          const dx=reduce?0:caseDrift*Math.min(24,gap*.42);
+          const x=center+dx;
+          const drop=reduce?0:Math.max(0,1-t*2+i*.08);
+          el.style.setProperty("--wave-x",dx+"px");
+          el.style.setProperty("--wave-y",`${surf(x)-level-drop*drop*70}px`);
+          el.style.setProperty("--wave-angle",`${reduce?0:clamp(Math.atan2(surf(x+12)-surf(x-12),24)*57.3,-12,12)}deg`);
+        });
         if(!reduce&&!caseFloatsDropped&&t>.75){caseFloatsDropped=true;caseFloats.forEach((_,i)=>disturb((i+.5)/caseFloats.length*W,2.8,22));}
       }
 
@@ -556,13 +630,22 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     resize();
 
     // test hook (harmless in production): lets automated checks read scene state
-    (wrapEl as unknown as {__scene?:unknown}).__scene={items:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,frac:i.prevFrac})),level:()=>level,title:()=>({w:T.w,h:T.h,size:T.size,lh:T.lh,cy:T.cy,lines:T.lines,cw:T.texture.width,ch:T.texture.height,png:T.texture.toDataURL()}),peak:()=>{let m=0;for(let i=0;i<N;i++)m=Math.min(m,hg[i]);return m}};
+    (wrapEl as unknown as {__scene?:unknown}).__scene={items:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,frac:i.prevFrac})),level:()=>level,motion:()=>({gravityX,phoneTilt,windowX,windowY,left:surf(0),right:surf(W-1)}),title:()=>({w:T.w,h:T.h,size:T.size,lh:T.lh,cy:T.cy,lines:T.lines,cw:T.texture.width,ch:T.texture.height,png:T.texture.toDataURL()}),peak:()=>{let m=0;for(let i=0;i<N;i++)m=Math.min(m,hg[i]);return m}};
 
     const loop=(now:number)=>{
       if(disposed)return;
       raf=requestAnimationFrame(loop);
-      const dt=Math.min(100,now-last);last=now;
-      if(!visible||document.hidden)return;
+      const elapsed=now-last,dt=Math.min(100,elapsed);last=now;
+      if(!visible||document.hidden){lastWindow=null;windowX=0;windowY=0;return}
+      if(!reduce){
+        // A restored desktop browser window exposes its screen coordinates.
+        // Movement of a tab within an otherwise stationary window is not exposed.
+        const sample=windowMotion(lastWindow,window.screenX,window.screenY,elapsed);
+        lastWindow=sample.sample;
+        const blend=1-Math.exp(-Math.max(0,dt)/85);
+        windowX+=(sample.horizontal-windowX)*blend;
+        windowY+=(sample.vertical-windowY)*blend;
+      }
       acc+=reduce?0:dt;let n=0;
       while(acc>=16.667&&n<3){stepPhysics();acc-=16.667;n++}
       if(acc>50)acc=0;
@@ -572,7 +655,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     raf=requestAnimationFrame(loop);
 
     return()=>{
-      disposed=true;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();
+      disposed=true;stopTilt();tiltAction.current=()=>{};document.removeEventListener("visibilitychange",onVisibility);cancelAnimationFrame(raf);ro.disconnect();io.disconnect();
       canvas.removeEventListener("pointermove",onMove);canvas.removeEventListener("pointerdown",onDown);
       canvas.removeEventListener("pointerup",onUp);canvas.removeEventListener("pointercancel",onCancel);canvas.removeEventListener("pointerleave",onLeave);
       Composite.clear(engine.world,false);Engine.clear(engine);
@@ -583,6 +666,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     <div ref={wrap} className={`scene scene-${mode} ${className}`}>
       <canvas ref={cv} className="scene-canvas" aria-hidden="true"/>
       {children}
+      {tiltStatus!=="hidden"&&<button type="button" className="water-tilt-toggle" aria-pressed={tiltStatus==="on"} onClick={()=>tiltAction.current()} disabled={tiltStatus==="unavailable"&&!((typeof window!=="undefined")&&"DeviceOrientationEvent" in window)}>{tiltStatus==="on"?"Tilt on":tiltStatus==="unavailable"?"Tilt unavailable":"Enable tilt"}<span aria-hidden="true"> ↔</span></button>}
       {mode!=="case"&&<ul className="sr-only">{projects.map(p=><li key={p.slug}><Link href={"/projects/"+p.slug}>{p.name}</Link></li>)}</ul>}
       {selected&&<aside className="boat-card" role="dialog" aria-label={selected.name}>
         <button className="boat-close" onClick={()=>setSel(null)} aria-label="Close project card">×</button>
