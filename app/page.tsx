@@ -7,14 +7,14 @@ export default function Home(){return <>
 <div className="fullbleed">
  <WaterScene mode="hero" title="Parth Sharma">
   <div className="hero-copy">
-   <p className="hero-prompt"><span aria-hidden="true">🌊 </span>Ahoy! Dive in and meet the developer behind these projects</p>
+   <p className="hero-prompt"><span aria-hidden="true"></span>Ahoy! Dive in and meet the developer behind these projects</p>
    <h1 className="sr-only">Parth Sharma</h1>
    <div className="hero-sub">
     <p>IIT Madras data science student building developer tools, learning platforms and community products.</p>
     <p className="hint"><span className="hint-mouse">Move your cursor over the water to pull the tide · grab a logo to set sail, click it to open</span><span className="hint-touch">Tap a logo to open it · touch the water to make waves</span></p>
    </div>
    <div className="hero-cta">
-    <Link className="button" href="/projects">Explore the harbor ⛵</Link>
+    <Link className="button" href="/projects">Explore the harbor →</Link>
     <a className="button secondary" href={resume} download="Parth_Sharma_Resume.pdf">Résumé ↓</a>
    </div>
   </div>

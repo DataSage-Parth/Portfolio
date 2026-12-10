@@ -60,7 +60,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     const bubbles=Array.from({length:reduce?6:24},()=>({x:Math.random(),y:Math.random(),s:.25+Math.random()*.8,r:1+Math.random()*2.6,p:Math.random()*6}));
     const fish=Array.from({length:reduce?4:hero?9:13},(_,i)=>({nx:Math.random(),d:.12+Math.random()*.78,dir:Math.random()<.5?-1:1,sp:.35+Math.random()*.75,size:7+Math.random()*9,hue:i%3,p:Math.random()*6,vx:0}));
     const weeds=[.05,.11,.2,.36,.52,.66,.8,.9,.96].map((x,i)=>({x,h:50+((i*37)%60),p:i*1.7}));
-    const FISH_COL=["#e2e2e2","#b9b9b9","#f4f4f4"];
+    const FISH_COL=["#a7d3e5","#e0e9e5","#8db9cc"];
 
     // ── water helpers
     const surfH=(x:number)=>{const f=clamp(x/STEP,0,N-1.001);const i=f|0,a=f-i;return hg[i]*(1-a)+hg[i+1]*a};
@@ -89,7 +89,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       T.lh=T.size*(narrow?.96:1);
       T.w=Math.ceil(wmax*T.size)+20;
       T.h=Math.ceil(T.lh*T.lines.length+T.size*.3);
-      T.cx=W/2;T.cy=H*(narrow?.27:.325);
+      T.cx=W/2;T.cy=H*(narrow?.25:.325);
       T.off.width=Math.ceil(T.w*dpr);T.off.height=Math.ceil(T.h*dpr);
       // letter mask is static: render it once per layout, apply in one pass (destination-in per line would erase earlier lines)
       T.mask.width=T.off.width;T.mask.height=T.off.height;
@@ -145,7 +145,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       const first=W===0;
       W=nw;H=nh;dpr=Math.min(2,window.devicePixelRatio||1);
       canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);
-      level=H*(hero?(W<720?.7:.71):.38);
+      level=H*(hero?(W<720?.73:.71):.38);
       const nn=Math.ceil(W/STEP)+2;
       if(nn!==N){N=nn;hg=new Float32Array(N);vl=new Float32Array(N);ld=new Float32Array(N);rd=new Float32Array(N)}
       layoutTitle();
@@ -282,7 +282,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
           const bump=near*T.size*.3*Math.exp(-(((gx-ptr.x)/(T.size*1.3))**2));
           return cy-T.size*.1+off+surfH(gx)*.5+Math.sin(gx*.035+t*2.1+off)*T.size*.018+Math.sin(gx*.08-t*1.7)*T.size*.01-bump;
         };
-        for(const [off,c0,c1] of [[T.size*.035,"rgba(230,230,230,.55)","rgba(105,105,105,.75)"],[0,"rgba(255,255,255,.96)","rgba(180,180,180,.96)"]] as const){
+        for(const [off,c0,c1] of [[T.size*.035,"rgba(135,209,205,.55)","rgba(35,91,94,.75)"],[0,"rgba(223,255,250,.96)","rgba(124,192,190,.96)"]] as const){
           const g=o.createLinearGradient(0,yTop,0,yBot);
           g.addColorStop(0,c0);g.addColorStop(1,c1);
           o.fillStyle=g;
@@ -303,7 +303,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       ctx.font=`900 ${T.size}px ${FONT}`;ctx.textAlign="center";ctx.textBaseline="middle";
       ctx.fillStyle="rgba(255,255,255,.07)";
       ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=Math.max(1.5,T.size*.012);ctx.lineJoin="round";
-      ctx.shadowColor="rgba(255,255,255,.55)";ctx.shadowBlur=22;
+      ctx.shadowColor="rgba(164,242,232,.55)";ctx.shadowBlur=22;
       for(let j=0;j<L;j++){const y=T.cy+(j-(L-1)/2)*T.lh;ctx.fillText(T.lines[j],T.cx,y);ctx.strokeText(T.lines[j],T.cx,y)}
       ctx.restore();
       ctx.drawImage(T.off,left,top,T.w,T.h);
@@ -366,7 +366,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
 
       // back water
       const bg=ctx.createLinearGradient(0,level-30,0,H);
-      bg.addColorStop(0,"rgba(245,245,245,.12)");bg.addColorStop(1,"rgba(170,170,170,.24)");
+      bg.addColorStop(0,"rgba(76,155,151,.32)");bg.addColorStop(1,"rgba(8,40,43,.83)");
       ctx.fillStyle=bg;
       wavePath(x=>level-9+(surf(x-40)-level)*.8+Math.sin(x*.02+t*1.1)*2,H);ctx.fill();
 
@@ -375,7 +375,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       for(let k=0;k<5;k++){
         const x0=W*(.08+k*.21)+Math.sin(t*.3+k*1.7)*34,w0=36+(k%3)*18;
         const lg=ctx.createLinearGradient(0,level,0,H);
-        lg.addColorStop(0,"rgba(255,255,255,.09)");lg.addColorStop(1,"rgba(255,255,255,0)");
+        lg.addColorStop(0,"rgba(163,245,224,.20)");lg.addColorStop(1,"rgba(255,255,255,0)");
         ctx.fillStyle=lg;
         ctx.beginPath();ctx.moveTo(x0,level);ctx.lineTo(x0+w0,level);ctx.lineTo(x0+w0*2.4-90,H);ctx.lineTo(x0-w0*1.4-90,H);ctx.closePath();ctx.fill();
       }
@@ -383,13 +383,13 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
 
       // sea floor
       const fl=ctx.createLinearGradient(0,H-70,0,H);
-      fl.addColorStop(0,"rgba(170,170,170,0)");fl.addColorStop(1,"rgba(170,170,170,.23)");
+      fl.addColorStop(0,"rgba(176,169,132,0)");fl.addColorStop(1,"rgba(176,169,132,.65)");
       ctx.fillStyle=fl;ctx.fillRect(0,H-70,W,70);
       // seaweed
       ctx.lineCap="round";
       for(const w of weeds){
         const x=w.x*W,hh=w.h*(H/700>1?1.2:1);
-        ctx.strokeStyle="rgba(185,185,185,.5)";ctx.lineWidth=5;
+        ctx.strokeStyle="rgba(105,145,75,.75)";ctx.lineWidth=5;
         ctx.beginPath();ctx.moveTo(x,H+2);
         ctx.bezierCurveTo(x+Math.sin(t*1.2+w.p)*14,H-hh*.35,x-Math.sin(t*1.1+w.p)*16,H-hh*.7,x+Math.sin(t*1.3+w.p)*18,H-hh);
         ctx.stroke();
@@ -401,7 +401,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
         ctx.beginPath();ctx.ellipse(x,y,26+(k%4)*10,3,0,0,Math.PI*2);ctx.fill();
       }
       // bubbles
-      ctx.fillStyle="rgba(255,255,255,.35)";
+      ctx.fillStyle="rgba(155,232,222,.35)";
       for(const b of bubbles){
         b.y-=b.s*.0016;if(b.y<0)b.y=1;
         const x=b.x*W+Math.sin(t*1.3+b.p)*8,y=level+8+b.y*(H-level-10);
@@ -441,11 +441,13 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
 
       // front water
       const fg=ctx.createLinearGradient(0,level-20,0,H);
-      fg.addColorStop(0,"rgba(255,255,255,.27)");fg.addColorStop(.35,"rgba(200,200,200,.22)");fg.addColorStop(1,"rgba(145,145,145,.18)");
+      fg.addColorStop(0,"rgba(105,200,190,.28)");fg.addColorStop(.35,"rgba(23,90,92,.30)");fg.addColorStop(1,"rgba(5,25,29,.40)");
       ctx.fillStyle=fg;wavePath(surf,H);ctx.fill();
-      ctx.strokeStyle="rgba(255,255,255,.92)";ctx.lineWidth=2.4;ctx.lineJoin="round";
+      ctx.save();wavePath(surf,H);ctx.clip();
+      for(let k=0;k<12;k++){const x=W*(k+.5)/12;const y=surf(x);const g=ctx.createRadialGradient(x,y+8,0,x,y+8,Math.max(35,W/9));g.addColorStop(0,"rgba(173,255,237,.17)");g.addColorStop(1,"rgba(173,255,237,0)");ctx.fillStyle=g;ctx.fillRect(x-W/9,y,W*2/9,H-y)}ctx.restore();
+      ctx.save();ctx.shadowColor="rgba(147,245,226,.8)";ctx.shadowBlur=13;ctx.strokeStyle="rgba(221,255,248,.95)";ctx.lineWidth=2.4;ctx.lineJoin="round";
       ctx.beginPath();for(let x=0;x<=W+STEP;x+=STEP){const y=surf(x);x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
-      ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=6;
+      ctx.restore();ctx.strokeStyle="rgba(155,232,222,.35)";ctx.lineWidth=6;
       ctx.beginPath();for(let x=0;x<=W+STEP;x+=STEP){const y=surf(x)+4;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
 
       // labels (hero buoys)
@@ -517,7 +519,8 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     canvas.addEventListener("pointermove",onMove);
     canvas.addEventListener("pointerdown",onDown);
     canvas.addEventListener("pointerup",onUp);
-    canvas.addEventListener("pointercancel",onUp);
+    const onCancel=()=>{drag=null;ptr.active=false;hover=null;canvas.style.cursor="default"};
+    canvas.addEventListener("pointercancel",onCancel);
     canvas.addEventListener("pointerleave",onLeave);
 
     const ro=new ResizeObserver(()=>resize());
@@ -545,7 +548,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     return()=>{
       disposed=true;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();
       canvas.removeEventListener("pointermove",onMove);canvas.removeEventListener("pointerdown",onDown);
-      canvas.removeEventListener("pointerup",onUp);canvas.removeEventListener("pointercancel",onUp);canvas.removeEventListener("pointerleave",onLeave);
+      canvas.removeEventListener("pointerup",onUp);canvas.removeEventListener("pointercancel",onCancel);canvas.removeEventListener("pointerleave",onLeave);
       Composite.clear(engine.world,false);Engine.clear(engine);
     };
   },[mode,title]);

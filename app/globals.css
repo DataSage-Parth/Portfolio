@@ -64,3 +64,14 @@ section{margin-bottom:52px}.home-below section:first-child{margin-top:48px}.sect
 /* Preserve bright text contrast across translucent surfaces and keyboard focus. */
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Cinematic liquid glass, with a separate mobile project sheet. */
+:root{--bg:#141719;--panel:#1b2223;--ink:#f4f8f7;--muted:#b2c0bf;--accent:#d9f7f3;--line:rgba(198,240,234,.17)}
+body::before{display:none}header{background:rgba(19,23,25,.94)}
+.scene-hero,.scene-harbor{background:radial-gradient(ellipse at 50% 0%,#24292b 0%,#15191b 58%,#101617 100%)}
+.project,.case-arch-panel,.case-arch-map{background:linear-gradient(145deg,#222b2c,#151b1c)}
+.boat-card{background:linear-gradient(145deg,rgba(39,57,59,.98),rgba(16,24,26,.98));border-color:#a9dedb66;box-shadow:inset 0 1px 0 #e3fffa55,0 20px 60px #0009}.boat-card p{color:#c7d5d4}.boat-card .eyebrow{padding-right:38px}.boat-close{width:44px;height:44px}
+@media(max-width:760px){
+.nav{gap:8px;padding-block:9px}.navlinks{width:100%;padding-bottom:4px}.navlinks a{min-height:36px}.scene-hero{height:680px}.hero-prompt{top:18px;font-size:13px;line-height:1.45;max-width:calc(100% - 36px);padding:9px 14px;background:#202729;border-radius:14px}.hero-sub{top:calc(var(--name-bottom,300px) + 12px);padding-inline:24px}.hero-sub p{font-size:14px;line-height:1.5}.hero-sub .hint{font-size:12px}.hero-cta{bottom:18px;gap:8px}.hero-cta .button{font-size:13px;padding:10px 14px}.boat-card{position:fixed;inset:auto 12px max(12px,env(safe-area-inset-bottom)) 12px;max-height: min(65dvh,480px);width:auto;padding:20px;overflow:auto;z-index:102;overscroll-behavior:contain}.scene:has(.boat-card){isolation:auto;overflow:visible}.scene:has(.boat-card)::after{content:"";position:fixed;inset:0;background:#0009;z-index:101;pointer-events:none}.scene:has(.boat-card) .hero-cta{visibility:hidden}.boat-card .actions{flex-wrap:wrap}.boat-card .button{min-height:44px}.boat-card .tags{margin-bottom:12px}
+}
+@media print{body::before{display:none}}
