@@ -1,0 +1,572 @@
+"use client";
+import {useEffect,useRef,useState,type ReactNode} from "react";
+import Link from "next/link";
+import Matter from "matter-js";
+import {projects} from "./data";
+import {marks,accents,shortNames,realLogos} from "./marks";
+
+/**
+ * WaterScene — a self-contained 2D water world.
+ *  - Water surface: row of spring columns (wave equation) + ambient swell
+ *  - Cursor attraction: hovering above the water pulls a mound of water (and droplets) toward the pointer
+ *  - Projects: physics bodies (Matter.js) with buoyancy. "hero" = floating logo buoys, "harbor" = sailboats
+ *  - Title: letters of the name are drawn as glass, filled with live water that reacts to the same waves
+ *  - Grab / throw anything, click to open details
+ */
+
+type Mode="hero"|"harbor";
+type Item={slug:string;label:string;body:Matter.Body;w:number;h:number;r:number;sail:number;accent:string;img:HTMLImageElement|null;hover:number;prevFrac:number};
+type Particle={x:number;y:number;vx:number;vy:number;life:number;r:number};
+
+const FONT='"Inter","Segoe UI",system-ui,-apple-system,Arial,sans-serif';
+const clamp=(v:number,a:number,b:number)=>v<a?a:v>b?b:v;
+const NAVY="#0d3050";
+const BASE=process.env.NEXT_PUBLIC_BASE_PATH||"";
+
+export default function WaterScene({mode,title,children,className=""}:{mode:Mode;title?:string;children?:ReactNode;className?:string}){
+  const wrap=useRef<HTMLDivElement>(null);
+  const cv=useRef<HTMLCanvasElement>(null);
+  const [sel,setSel]=useState<string|null>(null);
+  const selRef=useRef<string|null>(null);
+  selRef.current=sel;
+  const selected=projects.find(p=>p.slug===sel)||null;
+
+  useEffect(()=>{
+    const onKey=(e:KeyboardEvent)=>{if(e.key==="Escape")setSel(null)};
+    window.addEventListener("keydown",onKey);
+    return()=>window.removeEventListener("keydown",onKey);
+  },[]);
+
+  useEffect(()=>{
+    const wrapEl=wrap.current,canvas=cv.current;
+    if(!wrapEl||!canvas)return;
+    const ctx=canvas.getContext("2d");
+    if(!ctx)return;
+    const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const hero=mode==="hero";
+    const {Engine,Bodies,Body,Composite}=Matter;
+    const engine=Engine.create({gravity:{x:0,y:1,scale:0.001}});
+
+    const STEP=6;
+    let W=0,H=0,dpr=1,level=0,N=0,t=0,acc=0,last=performance.now(),raf=0,visible=true,disposed=false;
+    let hg=new Float32Array(0),vl=new Float32Array(0),ld=new Float32Array(0),rd=new Float32Array(0);
+    const ptr={x:-9999,y:-9999,vx:0,vy:0,active:false,touch:false};
+    let items:Item[]=[];
+    let walls:Matter.Body[]=[];
+    const parts:Particle[]=[];
+    let drag:{it:Item;ox:number;oy:number;sx:number;sy:number;t0:number;moved:number}|null=null;
+    let hover:Item|null=null;
+
+    const bubbles=Array.from({length:reduce?6:24},()=>({x:Math.random(),y:Math.random(),s:.25+Math.random()*.8,r:1+Math.random()*2.6,p:Math.random()*6}));
+    const fish=Array.from({length:reduce?4:hero?9:13},(_,i)=>({nx:Math.random(),d:.12+Math.random()*.78,dir:Math.random()<.5?-1:1,sp:.35+Math.random()*.75,size:7+Math.random()*9,hue:i%3,p:Math.random()*6,vx:0}));
+    const weeds=[.05,.11,.2,.36,.52,.66,.8,.9,.96].map((x,i)=>({x,h:50+((i*37)%60),p:i*1.7}));
+    const FISH_COL=["#ff9e5e","#ffd36b","#7de3ff"];
+
+    // ── water helpers
+    const surfH=(x:number)=>{const f=clamp(x/STEP,0,N-1.001);const i=f|0,a=f-i;return hg[i]*(1-a)+hg[i+1]*a};
+    const amb=(x:number)=>Math.sin(x*.011+t*1.3)*3+Math.sin(x*.027-t*.8)*1.8;
+    const surf=(x:number)=>level+surfH(x)+amb(x);
+    const disturb=(x:number,amount:number,half:number)=>{
+      const i0=Math.max(1,Math.floor((x-half)/STEP)),i1=Math.min(N-2,Math.ceil((x+half)/STEP));
+      for(let i=i0;i<=i1;i++){const d=(i*STEP-x)/half;vl[i]+=amount*Math.max(0,1-d*d)}
+    };
+    const spawn=(x:number,y:number,vx:number,vy:number,n:number)=>{
+      if(reduce)return;
+      for(let k=0;k<n&&parts.length<320;k++)parts.push({x:x+(Math.random()-.5)*10,y,vx:vx+(Math.random()-.5)*3,vy:vy*(.5+Math.random()*.7),life:120+Math.random()*80,r:1+Math.random()*2.4});
+    };
+
+    // ── title (water-filled letters)
+    const T={lines:[title||""],size:0,lh:0,w:0,h:0,cx:0,cy:0,off:document.createElement("canvas"),mask:document.createElement("canvas"),octx:null as CanvasRenderingContext2D|null};
+    T.octx=T.off.getContext("2d");
+    const layoutTitle=()=>{
+      if(!title)return;
+      const narrow=W<720;
+      T.lines=narrow?title.split(" "):[title];
+      const m=document.createElement("canvas").getContext("2d")!;
+      m.font=`900 100px ${FONT}`;
+      const wmax=Math.max(...T.lines.map(l=>m.measureText(l).width))/100;
+      T.size=Math.max(40,Math.min((W*.9)/wmax,H*(narrow?.18:.27),210));
+      T.lh=T.size*(narrow?.96:1);
+      T.w=Math.ceil(wmax*T.size)+20;
+      T.h=Math.ceil(T.lh*T.lines.length+T.size*.3);
+      T.cx=W/2;T.cy=H*(narrow?.27:.325);
+      T.off.width=Math.ceil(T.w*dpr);T.off.height=Math.ceil(T.h*dpr);
+      // letter mask is static: render it once per layout, apply in one pass (destination-in per line would erase earlier lines)
+      T.mask.width=T.off.width;T.mask.height=T.off.height;
+      const mc=T.mask.getContext("2d")!;
+      mc.setTransform(dpr,0,0,dpr,0,0);mc.clearRect(0,0,T.w,T.h);
+      mc.fillStyle="#000";mc.font=`900 ${T.size}px ${FONT}`;mc.textAlign="center";mc.textBaseline="middle";
+      for(let j=0;j<T.lines.length;j++)mc.fillText(T.lines[j],T.w/2,T.h/2+(j-(T.lines.length-1)/2)*T.lh);
+      wrapEl.style.setProperty("--name-top",(T.cy-T.h/2)+"px");
+      wrapEl.style.setProperty("--name-bottom",(T.cy+T.h/2)+"px");
+      wrapEl.style.setProperty("--water-line",level+"px");
+    };
+
+    // ── build physics world
+    const buildWorld=(first:boolean)=>{
+      const prev=items.map(it=>({slug:it.slug,rx:it.body.position.x/(W||1),ry:it.body.position.y/(H||1)}));
+      Composite.clear(engine.world,false);
+      walls=[
+        Bodies.rectangle(W/2,H+30,W*3,60,{isStatic:true}),
+        Bodies.rectangle(-30,H/2,60,H*8,{isStatic:true}),
+        Bodies.rectangle(W+30,H/2,60,H*8,{isStatic:true}),
+        Bodies.rectangle(W/2,-2200,W*3,60,{isStatic:true}),
+      ];
+      const n=projects.length;
+      const r=clamp(W/(W<520?17:19),22,52);
+      const bw=clamp(W/7.4,W<520?58:94,152);
+      const old=new Map(items.map(i=>[i.slug,i]));
+      items=projects.map((p,i)=>{
+        const pr=prev.find(q=>q.slug===p.slug);
+        let x=(i+.5)/n*W+(Math.random()-.5)*20,y=hero?(reduce?level-r:-100-i*95):level-60;
+        if(!first&&pr){x=pr.rx*W;y=pr.ry*H}
+        if(first&&!hero&&!reduce)y=-80-i*70;
+        const common={restitution:.22,friction:.05,frictionAir:.02,label:p.slug};
+        const body=hero
+          ?Bodies.circle(x,y,r,{...common,density:.0009})
+          :Bodies.rectangle(x,y,bw,bw*.3,{...common,density:.001,chamfer:{radius:bw*.08}});
+        const img=old.get(p.slug)?.img??null;
+        return {slug:p.slug,label:shortNames[p.slug]||p.name,body,w:hero?r*2:bw,h:hero?r*2:bw*.3,r,sail:bw*.66,accent:accents[p.slug]||"#7dffd6",img,hover:0,prevFrac:0};
+      });
+      Composite.add(engine.world,[...walls,...items.map(i=>i.body)]);
+    };
+    const loadLogos=()=>{
+      items.forEach(it=>{
+        if(it.img||!realLogos.includes(it.slug))return;
+        const im=new Image();
+        im.onload=()=>{it.img=im};
+        im.src=`${BASE}/logos/${it.slug}.png`;
+      });
+    };
+
+    const resize=()=>{
+      const r=wrapEl.getBoundingClientRect();
+      const nw=Math.max(300,r.width),nh=Math.max(280,r.height);
+      const first=W===0;
+      W=nw;H=nh;dpr=Math.min(2,window.devicePixelRatio||1);
+      canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);
+      level=H*(hero?(W<720?.7:.71):.38);
+      const nn=Math.ceil(W/STEP)+2;
+      if(nn!==N){N=nn;hg=new Float32Array(N);vl=new Float32Array(N);ld=new Float32Array(N);rd=new Float32Array(N)}
+      layoutTitle();
+      buildWorld(first);
+      if(first)loadLogos();
+    };
+
+    // ── physics step (fixed 60Hz)
+    const K=.02,D=.018,S=.22;
+    const stepPhysics=()=>{
+      t+=1/60;
+      ptr.vx*=.85;ptr.vy*=.85;
+      // cursor ⇄ water
+      if(ptr.active){
+        const R=hero?170:150;
+        const above=level-ptr.y;
+        const i0=Math.max(1,Math.floor((ptr.x-R*2)/STEP)),i1=Math.min(N-2,Math.ceil((ptr.x+R*2)/STEP));
+        for(let i=i0;i<=i1;i++){
+          const dx=(i*STEP-ptr.x)/R,g=Math.exp(-dx*dx);
+          if(above>0&&above<460){
+            const want=-Math.min(above*.6,150)*g;
+            vl[i]+=(want-hg[i])*.035*g;
+          }else if(above<=0){
+            vl[i]+=clamp(ptr.vx*.012+ptr.vy*.03,-3,3)*g;
+          }
+        }
+        if(above>10&&above<340&&Math.random()<.55){
+          const x=ptr.x+(Math.random()-.5)*90;
+          spawn(x,surf(x),(ptr.x-x)*.018,-(3.2+Math.random()*3),1);
+        }
+      }
+      // waves
+      for(let i=0;i<N;i++){vl[i]+=-K*hg[i]-D*vl[i];vl[i]=clamp(vl[i],-30,30);hg[i]=clamp(hg[i]+vl[i],-H*.4,H*.4)}
+      for(let p=0;p<4;p++){
+        for(let i=1;i<N;i++)ld[i]=S*(hg[i]-hg[i-1]);
+        for(let i=0;i<N-1;i++)rd[i]=S*(hg[i]-hg[i+1]);
+        for(let i=1;i<N;i++){vl[i-1]+=ld[i];hg[i-1]+=ld[i]}
+        for(let i=0;i<N-1;i++){vl[i+1]+=rd[i];hg[i+1]+=rd[i]}
+      }
+      // dragging
+      if(drag){
+        const b=drag.it.body;
+        Body.setVelocity(b,{x:clamp((ptr.x-drag.ox-b.position.x)*.28,-38,38),y:clamp((ptr.y-drag.oy-b.position.y)*.28,-38,38)});
+        Body.setAngularVelocity(b,b.angularVelocity*.8);
+      }
+      // buoyancy
+      for(const it of items){
+        const b=it.body,x=b.position.x,y=b.position.y;
+        const hh=it.h/2;
+        let frac=0;
+        if(hero){frac=clamp((y+hh-surf(x))/it.h,0,1)}
+        else{
+          let s=0;
+          for(let k=-2;k<=2;k++)s+=clamp((y+hh-surf(x+k*it.w*.22))/it.h,0,1);
+          frac=s/5;
+        }
+        const dragged=drag&&drag.it===it;
+        if(!dragged){
+          Body.applyForce(b,b.position,{x:0,y:-b.mass*.001*(hero?2.05:3.1)*frac});
+          const a=Math.atan2(Math.sin(b.angle),Math.cos(b.angle));
+          if(hero)Body.setAngularVelocity(b,b.angularVelocity*.97);
+          else{
+            const slope=clamp(Math.atan2(surf(x+16)-surf(x-16),32),-.5,.5);
+            const target=frac>.04?slope*.9:0;
+            Body.setAngularVelocity(b,b.angularVelocity*.93+(target-a)*.02*(.3+frac));
+          }
+          if(ptr.active&&frac>.05&&!ptr.touch){
+            const dx=clamp((ptr.x-x)/260,-1,1);
+            Body.applyForce(b,b.position,{x:b.mass*.00004*dx*frac,y:0});
+          }
+        }
+        b.frictionAir=.012+.09*frac;
+        const vy=b.velocity.y;
+        if(it.prevFrac<.03&&frac>=.03&&vy>1.2){
+          const imp=Math.min(vy,14);
+          disturb(x,imp*1.1,it.w*.9);
+          spawn(x,surf(x),b.velocity.x*.3,-imp*.55,Math.round(imp*2.2));
+        }else if(frac>.03&&frac<.97){
+          disturb(x,vy*.05,it.w*.6);
+        }else if(it.prevFrac>.9&&frac<=.9&&vy<-2){
+          spawn(x,surf(x),0,vy*.4,Math.round(Math.min(-vy,12)));
+        }
+        it.prevFrac=frac;
+      }
+      Engine.update(engine,1000/60);
+      // particles
+      for(let i=parts.length-1;i>=0;i--){
+        const p=parts[i];
+        if(ptr.active&&ptr.y<level-10){
+          p.vx+=clamp((ptr.x-p.x)*.0011,-.06,.06);
+          p.vy+=clamp((ptr.y-p.y)*.0009,-.06,.06);
+        }
+        p.vy+=.14;p.x+=p.vx;p.y+=p.vy;p.life--;
+        if(p.life<=0||(p.vy>0&&p.y>surf(p.x)+2)||p.x<-20||p.x>W+20){
+          if(p.life>0&&p.vy>1)disturb(p.x,p.vy*.18,12);
+          parts.splice(i,1);
+        }
+      }
+      // fish
+      for(const f of fish){
+        let px=f.nx*W;
+        let want=f.dir*f.sp*.7;
+        if(ptr.active&&ptr.y>level+10&&!ptr.touch){const d=ptr.x-px;if(Math.abs(d)<W*.5)want=clamp(d*.02,-1.8,1.8)}
+        const v=want;
+        px+=v;
+        if(px<20){px=20;f.dir=1}
+        if(px>W-20){px=W-20;f.dir=-1}
+        f.nx=px/W;
+        f.vx=v;
+      }
+    };
+
+    // ── drawing
+    const wavePath=(fn:(x:number)=>number,bottom:number)=>{
+      ctx.beginPath();ctx.moveTo(0,bottom);
+      for(let x=0;x<=W+STEP;x+=STEP)ctx.lineTo(x,fn(x));
+      ctx.lineTo(W+STEP,bottom);ctx.closePath();
+    };
+
+    const drawTitle=()=>{
+      if(!title||!T.octx)return;
+      const o=T.octx;
+      o.setTransform(dpr,0,0,dpr,0,0);
+      o.globalCompositeOperation="source-over";
+      o.clearRect(0,0,T.w,T.h);
+      const left=T.cx-T.w/2,top=T.cy-T.h/2;
+      const near=ptr.active?clamp(1-Math.abs(ptr.y-T.cy)/420,0,1):0;
+      const L=T.lines.length;
+      for(let j=0;j<L;j++){
+        const cy=T.h/2+(j-(L-1)/2)*T.lh;
+        const yTop=cy-T.size*.62,yBot=cy+T.size*.62;
+        const waveAt=(x:number,off:number)=>{
+          const gx=left+x;
+          const bump=near*T.size*.3*Math.exp(-(((gx-ptr.x)/(T.size*1.3))**2));
+          return cy-T.size*.1+off+surfH(gx)*.5+Math.sin(gx*.035+t*2.1+off)*T.size*.018+Math.sin(gx*.08-t*1.7)*T.size*.01-bump;
+        };
+        for(const [off,c0,c1] of [[T.size*.035,"rgba(70,180,230,.55)","rgba(15,90,170,.75)"],[0,"rgba(130,240,255,.96)","rgba(25,120,200,.96)"]] as const){
+          const g=o.createLinearGradient(0,yTop,0,yBot);
+          g.addColorStop(0,c0);g.addColorStop(1,c1);
+          o.fillStyle=g;
+          o.beginPath();o.moveTo(0,yBot);
+          for(let x=0;x<=T.w;x+=5)o.lineTo(x,waveAt(x,off));
+          o.lineTo(T.w,yBot);o.closePath();o.fill();
+        }
+        o.strokeStyle="rgba(235,252,255,.95)";o.lineWidth=2;
+        o.beginPath();
+        for(let x=0;x<=T.w;x+=5){const y=waveAt(x,0);x?o.lineTo(x,y):o.moveTo(x,y)}
+        o.stroke();
+      }
+      o.globalCompositeOperation="destination-in";
+      o.setTransform(1,0,0,1,0,0);o.drawImage(T.mask,0,0);
+      o.globalCompositeOperation="source-over";
+
+      ctx.save();
+      ctx.font=`900 ${T.size}px ${FONT}`;ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillStyle="rgba(170,225,255,.07)";
+      ctx.strokeStyle="rgba(190,238,255,.6)";ctx.lineWidth=Math.max(1.5,T.size*.012);ctx.lineJoin="round";
+      ctx.shadowColor="rgba(110,215,255,.55)";ctx.shadowBlur=22;
+      for(let j=0;j<L;j++){const y=T.cy+(j-(L-1)/2)*T.lh;ctx.fillText(T.lines[j],T.cx,y);ctx.strokeText(T.lines[j],T.cx,y)}
+      ctx.restore();
+      ctx.drawImage(T.off,left,top,T.w,T.h);
+    };
+
+    const drawBoat=(it:Item)=>{
+      const w=it.w,h=it.h,s=it.sail,c=it.accent;
+      // hull
+      const hg2=ctx.createLinearGradient(0,-h/2,0,h/2);
+      hg2.addColorStop(0,"#f6fbff");hg2.addColorStop(1,"#9fc4dc");
+      ctx.fillStyle=hg2;
+      ctx.beginPath();
+      ctx.moveTo(-w/2,-h/2);ctx.lineTo(w/2,-h/2);
+      ctx.quadraticCurveTo(w*.46,h*.55,w*.2,h/2);ctx.lineTo(-w*.22,h/2);
+      ctx.quadraticCurveTo(-w*.46,h*.55,-w/2,-h/2);ctx.closePath();ctx.fill();
+      ctx.fillStyle=c;ctx.globalAlpha=.95;
+      ctx.beginPath();ctx.moveTo(-w*.485,-h*.12);ctx.lineTo(w*.485,-h*.12);ctx.lineTo(w*.45,h*.14);ctx.lineTo(-w*.45,h*.14);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+      // mast + sails
+      ctx.strokeStyle="#e8f3fb";ctx.lineWidth=Math.max(2,w*.02);ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(0,-h/2);ctx.lineTo(0,-h/2-s-6);ctx.stroke();
+      ctx.fillStyle=c;ctx.globalAlpha=.75;
+      ctx.beginPath();ctx.moveTo(-3,-h/2-s*.8);ctx.lineTo(-3,-h/2-4);ctx.lineTo(-w*.34,-h/2-4);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+      const sg=ctx.createLinearGradient(0,-h/2-s,w*.4,-h/2);
+      sg.addColorStop(0,"#ffffff");sg.addColorStop(1,"#d3e8f5");
+      ctx.fillStyle=sg;
+      ctx.beginPath();ctx.moveTo(4,-h/2-s);ctx.quadraticCurveTo(w*.46,-h/2-s*.38,w*.44,-h/2-4);ctx.lineTo(4,-h/2-4);ctx.closePath();ctx.fill();
+      // flag
+      ctx.fillStyle=c;
+      ctx.beginPath();ctx.moveTo(0,-h/2-s-6);ctx.lineTo(w*.17,-h/2-s-1);ctx.lineTo(0,-h/2-s+4);ctx.closePath();ctx.fill();
+      // logo on sail
+      const lr=s*.27,lx=w*.2,ly=-h/2-s*.45;
+      ctx.save();ctx.translate(lx,ly);
+      if(it.img){ctx.save();ctx.beginPath();ctx.arc(0,0,lr,0,Math.PI*2);ctx.clip();ctx.drawImage(it.img,-lr,-lr,lr*2,lr*2);ctx.restore()}
+      else marks[it.slug]?.(ctx,lr,NAVY);
+      ctx.restore();
+      // name on hull
+      ctx.fillStyle=NAVY;ctx.font=`800 ${Math.max(W<520?8.5:10,h*.36)}px ${FONT}`;ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText(it.label,0,-h*.22);
+    };
+
+    const drawBuoy=(it:Item)=>{
+      const r=it.r;
+      ctx.shadowColor="rgba(0,20,40,.35)";ctx.shadowBlur=14;ctx.shadowOffsetY=4;
+      const g=ctx.createRadialGradient(-r*.35,-r*.4,r*.1,0,0,r);
+      g.addColorStop(0,"#ffffff");g.addColorStop(.55,"#e1f1fa");g.addColorStop(1,"#a5cde3");
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
+      ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+      ctx.strokeStyle=it.accent;ctx.lineWidth=r*.13;
+      ctx.beginPath();ctx.arc(0,0,r*.93,0,Math.PI*2);ctx.stroke();
+      if(it.img){ctx.save();ctx.beginPath();ctx.arc(0,0,r*.74,0,Math.PI*2);ctx.clip();ctx.drawImage(it.img,-r*.74,-r*.74,r*1.48,r*1.48);ctx.restore()}
+      else marks[it.slug]?.(ctx,r*.86,NAVY);
+      ctx.fillStyle="rgba(255,255,255,.65)";
+      ctx.beginPath();ctx.ellipse(-r*.38,-r*.5,r*.26,r*.12,-.6,0,Math.PI*2);ctx.fill();
+    };
+
+    const draw=()=>{
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.clearRect(0,0,W,H);
+      drawTitle();
+
+      // back water
+      const bg=ctx.createLinearGradient(0,level-30,0,H);
+      bg.addColorStop(0,"rgba(70,170,215,.42)");bg.addColorStop(1,"rgba(8,40,86,.82)");
+      ctx.fillStyle=bg;
+      wavePath(x=>level-9+(surf(x-40)-level)*.8+Math.sin(x*.02+t*1.1)*2,H);ctx.fill();
+
+      // light shafts
+      ctx.save();
+      for(let k=0;k<5;k++){
+        const x0=W*(.08+k*.21)+Math.sin(t*.3+k*1.7)*34,w0=36+(k%3)*18;
+        const lg=ctx.createLinearGradient(0,level,0,H);
+        lg.addColorStop(0,"rgba(170,245,255,.09)");lg.addColorStop(1,"rgba(170,245,255,0)");
+        ctx.fillStyle=lg;
+        ctx.beginPath();ctx.moveTo(x0,level);ctx.lineTo(x0+w0,level);ctx.lineTo(x0+w0*2.4-90,H);ctx.lineTo(x0-w0*1.4-90,H);ctx.closePath();ctx.fill();
+      }
+      ctx.restore();
+
+      // sea floor
+      const fl=ctx.createLinearGradient(0,H-70,0,H);
+      fl.addColorStop(0,"rgba(214,190,140,0)");fl.addColorStop(1,"rgba(214,190,140,.32)");
+      ctx.fillStyle=fl;ctx.fillRect(0,H-70,W,70);
+      // seaweed
+      ctx.lineCap="round";
+      for(const w of weeds){
+        const x=w.x*W,hh=w.h*(H/700>1?1.2:1);
+        ctx.strokeStyle="rgba(70,200,140,.5)";ctx.lineWidth=5;
+        ctx.beginPath();ctx.moveTo(x,H+2);
+        ctx.bezierCurveTo(x+Math.sin(t*1.2+w.p)*14,H-hh*.35,x-Math.sin(t*1.1+w.p)*16,H-hh*.7,x+Math.sin(t*1.3+w.p)*18,H-hh);
+        ctx.stroke();
+      }
+      // caustics
+      ctx.fillStyle="rgba(200,250,255,.05)";
+      for(let k=0;k<16;k++){
+        const x=((k*W/16+t*(k%2?14:-10))%W+W)%W,y=level+40+((k*53)%Math.max(60,H*.28));
+        ctx.beginPath();ctx.ellipse(x,y,26+(k%4)*10,3,0,0,Math.PI*2);ctx.fill();
+      }
+      // bubbles
+      ctx.fillStyle="rgba(220,250,255,.35)";
+      for(const b of bubbles){
+        b.y-=b.s*.0016;if(b.y<0)b.y=1;
+        const x=b.x*W+Math.sin(t*1.3+b.p)*8,y=level+8+b.y*(H-level-10);
+        if(y<surf(x)+4)continue;
+        ctx.beginPath();ctx.arc(x,y,b.r,0,Math.PI*2);ctx.fill();
+      }
+      // fish
+      for(const f of fish){
+        const x=f.nx*W,vx=f.vx||f.dir;
+        const dirn=vx>=0?1:-1;
+        const y=Math.max(surf(x)+22,level+30+f.d*(H-level-80)+Math.sin(t*1.4+f.p)*8);
+        ctx.save();ctx.translate(x,y);ctx.scale(dirn,1);
+        ctx.fillStyle=FISH_COL[f.hue];ctx.globalAlpha=.9;
+        const s=f.size,wag=Math.sin(t*9+f.p)*s*.3;
+        ctx.beginPath();ctx.ellipse(0,0,s,s*.48,0,0,Math.PI*2);ctx.fill();
+        ctx.beginPath();ctx.moveTo(-s*.8,0);ctx.lineTo(-s*1.6,-s*.5+wag);ctx.lineTo(-s*1.6,s*.5+wag);ctx.closePath();ctx.fill();
+        ctx.fillStyle="#0b2740";ctx.globalAlpha=1;
+        ctx.beginPath();ctx.arc(s*.5,-s*.1,s*.09,0,Math.PI*2);ctx.fill();
+        ctx.restore();
+      }
+
+      // items
+      for(const it of items){
+        const b=it.body;
+        const target=(hover===it||selRef.current===it.slug||(drag&&drag.it===it))?1:0;
+        it.hover+=(target-it.hover)*.2;
+        ctx.save();
+        ctx.translate(b.position.x,b.position.y);
+        const sc=1+it.hover*.08;ctx.scale(sc,sc);
+        if(it.hover>.02){
+          ctx.shadowColor=it.accent;ctx.shadowBlur=26*it.hover;
+        }
+        if(hero)drawBuoy(it);
+        else{ctx.rotate(b.angle);drawBoat(it)}
+        ctx.restore();
+      }
+
+      // front water
+      const fg=ctx.createLinearGradient(0,level-20,0,H);
+      fg.addColorStop(0,"rgba(90,210,235,.34)");fg.addColorStop(.35,"rgba(20,110,170,.58)");fg.addColorStop(1,"rgba(5,30,70,.88)");
+      ctx.fillStyle=fg;wavePath(surf,H);ctx.fill();
+      ctx.strokeStyle="rgba(225,252,255,.92)";ctx.lineWidth=2.4;ctx.lineJoin="round";
+      ctx.beginPath();for(let x=0;x<=W+STEP;x+=STEP){const y=surf(x);x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+      ctx.strokeStyle="rgba(150,235,255,.35)";ctx.lineWidth=6;
+      ctx.beginPath();for(let x=0;x<=W+STEP;x+=STEP){const y=surf(x)+4;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+
+      // labels (hero buoys)
+      if(hero){
+        const narrowW=W<520;
+        ctx.font=`700 ${narrowW?11:12}px ${FONT}`;ctx.textAlign="center";ctx.textBaseline="middle";
+        for(const it of items){
+          if(narrowW&&it.hover<.3)continue;
+          const b=it.body,tw=ctx.measureText(it.label).width+18,lx=b.position.x,ly=b.position.y-it.r-18;
+          ctx.fillStyle=it.hover>.3?"rgba(255,255,255,.95)":"rgba(10,30,52,.62)";
+          ctx.beginPath();ctx.roundRect(lx-tw/2,ly-11,tw,22,11);ctx.fill();
+          ctx.fillStyle=it.hover>.3?NAVY:"#e8f7ff";ctx.fillText(it.label,lx,ly+.5);
+        }
+      }
+      // selection ring
+      if(selRef.current){
+        const it=items.find(i=>i.slug===selRef.current);
+        if(it){
+          const b=it.body;ctx.save();ctx.translate(b.position.x,b.position.y);
+          ctx.strokeStyle=it.accent;ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.lineDashOffset=-t*24;
+          ctx.beginPath();ctx.arc(0,hero?0:-it.sail*.35,(hero?it.r:it.w*.62)+10,0,Math.PI*2);ctx.stroke();ctx.restore();
+        }
+      }
+      // droplets
+      ctx.fillStyle="rgba(200,245,255,.85)";
+      for(const p of parts){ctx.globalAlpha=Math.min(1,p.life/40);ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}
+      ctx.globalAlpha=1;
+    };
+
+    // ── input
+    const hit=(px:number,py:number):Item|null=>{
+      for(let i=items.length-1;i>=0;i--){
+        const it=items[i],b=it.body,dx=px-b.position.x,dy=py-b.position.y;
+        if(hero){if(dx*dx+dy*dy<=(it.r*1.12)**2)return it}
+        else{
+          const c=Math.cos(-b.angle),s=Math.sin(-b.angle),lx=dx*c-dy*s,ly=dx*s+dy*c;
+          if(Math.abs(lx)<=it.w/2+6&&ly>=-(it.h/2+it.sail+10)&&ly<=it.h/2+6)return it;
+        }
+      }
+      return null;
+    };
+    const rel=(e:PointerEvent)=>{const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+    const onMove=(e:PointerEvent)=>{
+      const p=rel(e);
+      if(ptr.x>-999){ptr.vx=p.x-ptr.x;ptr.vy=p.y-ptr.y}
+      ptr.x=p.x;ptr.y=p.y;ptr.touch=e.pointerType==="touch";
+      if(!ptr.touch||drag)ptr.active=true;
+      if(drag)drag.moved=Math.max(drag.moved,Math.hypot(p.x-drag.sx,p.y-drag.sy));
+      else{hover=hit(p.x,p.y);canvas.style.cursor=hover?"pointer":"default"}
+    };
+    const onDown=(e:PointerEvent)=>{
+      const p=rel(e);ptr.x=p.x;ptr.y=p.y;ptr.touch=e.pointerType==="touch";ptr.active=true;
+      const it=hit(p.x,p.y);
+      if(it){
+        drag={it,ox:p.x-it.body.position.x,oy:p.y-it.body.position.y,sx:p.x,sy:p.y,t0:performance.now(),moved:0};
+        canvas.setPointerCapture(e.pointerId);canvas.style.cursor="grabbing";
+      }
+    };
+    const onUp=(e:PointerEvent)=>{
+      if(drag){
+        const d=drag;drag=null;
+        if(d.moved<9&&performance.now()-d.t0<600)setSel(prev=>prev===d.it.slug?null:d.it.slug);
+        try{canvas.releasePointerCapture(e.pointerId)}catch{}
+      }
+      if(e.pointerType==="touch")ptr.active=false;
+      canvas.style.cursor=hover?"pointer":"default";
+    };
+    const onLeave=()=>{ptr.active=false;hover=null;ptr.x=-9999};
+    canvas.addEventListener("pointermove",onMove);
+    canvas.addEventListener("pointerdown",onDown);
+    canvas.addEventListener("pointerup",onUp);
+    canvas.addEventListener("pointercancel",onUp);
+    canvas.addEventListener("pointerleave",onLeave);
+
+    const ro=new ResizeObserver(()=>resize());
+    ro.observe(wrapEl);
+    const io=new IntersectionObserver(es=>{visible=es[0]?.isIntersecting??true});
+    io.observe(wrapEl);
+    resize();
+
+    // test hook (harmless in production): lets automated checks read scene state
+    (wrapEl as unknown as {__scene?:unknown}).__scene={items:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,frac:i.prevFrac})),level:()=>level,title:()=>({w:T.w,h:T.h,size:T.size,lh:T.lh,cy:T.cy,lines:T.lines,cw:T.off.width,ch:T.off.height,png:T.off.toDataURL()}),peak:()=>{let m=0;for(let i=0;i<N;i++)m=Math.min(m,hg[i]);return m}};
+
+    const loop=(now:number)=>{
+      if(disposed)return;
+      raf=requestAnimationFrame(loop);
+      const dt=Math.min(100,now-last);last=now;
+      if(!visible||document.hidden)return;
+      acc+=dt;let n=0;
+      while(acc>=16.667&&n<3){stepPhysics();acc-=16.667;n++}
+      if(acc>50)acc=0;
+      draw();
+    };
+    raf=requestAnimationFrame(loop);
+
+    return()=>{
+      disposed=true;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();
+      canvas.removeEventListener("pointermove",onMove);canvas.removeEventListener("pointerdown",onDown);
+      canvas.removeEventListener("pointerup",onUp);canvas.removeEventListener("pointercancel",onUp);canvas.removeEventListener("pointerleave",onLeave);
+      Composite.clear(engine.world,false);Engine.clear(engine);
+    };
+  },[mode,title]);
+
+  return(
+    <div ref={wrap} className={`scene scene-${mode} ${className}`}>
+      <canvas ref={cv} className="scene-canvas" aria-hidden="true"/>
+      {children}
+      <ul className="sr-only">{projects.map(p=><li key={p.slug}><Link href={"/projects/"+p.slug}>{p.name}</Link></li>)}</ul>
+      {selected&&<aside className="boat-card" role="dialog" aria-label={selected.name}>
+        <button className="boat-close" onClick={()=>setSel(null)} aria-label="Close project card">×</button>
+        <p className="eyebrow">{selected.category}</p>
+        <h3>{selected.name}</h3>
+        <p className="outcome">{selected.outcome}</p>
+        <p>{selected.description}</p>
+        <div className="tags">{selected.stack.map(s=><span key={s}>{s}</span>)}</div>
+        <div className="actions">
+          <Link className="button" href={"/projects/"+selected.slug}>Open case file →</Link>
+          {selected.live&&<a className="button secondary" href={selected.live} target="_blank" rel="noopener noreferrer">Live ↗</a>}
+          <a className="button secondary" href={selected.repo} target="_blank" rel="noopener noreferrer">Source ↗</a>
+        </div>
+      </aside>}
+    </div>
+  );
+}

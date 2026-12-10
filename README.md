@@ -1,4 +1,6 @@
 # Parth Sharma — Portfolio
+A living-water landing page: your cursor pulls the tide, the name is filled with real waves, and every project is a boat you can drag, toss and open at `/projects`. Engine: `app/water.tsx` (wave sim + Matter.js buoyancy). Project logo marks: `app/marks.ts` (add real logos via `public/logos/<slug>.png` + `realLogos`).
+
 Next.js static export on GitHub Pages. Node 22 recommended.
 
 ```sh

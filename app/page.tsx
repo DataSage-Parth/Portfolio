@@ -1,8 +1,28 @@
 import Link from "next/link";
-import Gravity from "./gravity";
-import {projects,achievements,stats} from "./data";
-const availability="Available for technical internships / Summer 2027";
-const pitch="I build open-source developer tools, trek-management software and an EdTech platform with 11K+ visitors in 30 days — as a data science student at IIT Madras.";
-// Alternative: IIT Madras data science student behind Aftercompile, Wayfinder and VivaVault, an EdTech platform with 11K+ visitors in 30 days.
-// Alternative: From local-first developer tooling to trek automation and EdTech reaching 11K+ visitors in 30 days, I build practical software at IIT Madras.
-export default function Home(){return <><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({"@context":"https://schema.org","@type":"Person",name:"Parth Sharma",url:"https://datasage-parth.github.io/Portfolio/",affiliation:{"@type":"CollegeOrUniversity",name:"Indian Institute of Technology Madras"},sameAs:["https://github.com/DataSage-Parth","https://www.linkedin.com/in/parth-sharma-ds1605/","https://www.youtube.com/@Datapocalypse-01"]})}}/><div className="zero-stage"><div className="orbital-glow"/><section className="hero zero-hero"><p className="eyebrow"><span className="dot"/> {availability}</p><h1>PARTH<br/>SHARMA<span>.</span></h1><p className="lead">{pitch}</p><div className="actions"><a className="button" href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/Parth_Sharma_Resume.pdf`} download="Parth_Sharma_Resume.pdf">Download Résumé ↓</a><Link className="button secondary" href="/projects">Project index ↗</Link></div><p style={{marginTop:20}}><Link href="/api">Also available as JSON ↗</Link></p></section><Gravity/></div><section className="metrics" aria-label="Community impact">{stats.map(s=><div key={s.label}><strong>{s.value}</strong><span>{s.label}</span></div>)}<small>Reported figures · Nov–Dec 2026</small></section><section className="work-index"><h2>Selected experiments / 01—04</h2>{projects.slice(0,4).map((p,i)=><Link className="index-row" key={p.slug} href={"/projects/"+p.slug}><small>0{i+1}</small><div className="index-name"><strong>{p.name}</strong><small className="outcome">{p.outcome}</small></div><span>{p.category}</span><b>↗</b></Link>)}</section><section><h2>Beyond the code</h2>{achievements.map(a=><p key={a.title}>{a.title} — {a.detail}</p>)}</section></>}
+import WaterScene from "./water";
+import {projects,achievements,stats,skills} from "./data";
+const resume=`${process.env.NEXT_PUBLIC_BASE_PATH||""}/Parth_Sharma_Resume.pdf`;
+export default function Home(){return <>
+<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({"@context":"https://schema.org","@type":"Person",name:"Parth Sharma",url:"https://datasage-parth.github.io/Portfolio/",affiliation:{"@type":"CollegeOrUniversity",name:"Indian Institute of Technology Madras"},sameAs:["https://github.com/DataSage-Parth","https://www.linkedin.com/in/parth-sharma-ds1605/","https://www.youtube.com/@Datapocalypse-01"]})}}/>
+<div className="fullbleed">
+ <WaterScene mode="hero" title="Parth Sharma">
+  <div className="hero-copy">
+   <p className="hero-prompt"><span aria-hidden="true">🌊 </span>Ahoy! Dive in and meet the developer behind these projects</p>
+   <h1 className="sr-only">Parth Sharma</h1>
+   <div className="hero-sub">
+    <p>IIT Madras data science student building developer tools, learning platforms and community products.</p>
+    <p className="hint"><span className="hint-mouse">Move your cursor over the water to pull the tide · grab a logo to set sail, click it to open</span><span className="hint-touch">Tap a logo to open it · touch the water to make waves</span></p>
+   </div>
+   <div className="hero-cta">
+    <Link className="button" href="/projects">Explore the harbor ⛵</Link>
+    <a className="button secondary" href={resume} download="Parth_Sharma_Resume.pdf">Résumé ↓</a>
+   </div>
+  </div>
+ </WaterScene>
+</div>
+<div className="wrap home-below">
+<section className="metrics" aria-label="Community impact">{stats.map(s=><div key={s.label}><strong>{s.value}</strong><span>{s.label}</span></div>)}<small>Reported figures · Nov–Dec 2026</small></section>
+<section className="work-index"><div className="sectionhead"><h2>Everything afloat</h2><Link href="/projects">Open the harbor →</Link></div>{projects.map((p,i)=><Link className="index-row" key={p.slug} href={"/projects/"+p.slug}><small>0{i+1}</small><div className="index-name"><strong>{p.name}</strong><small className="outcome">{p.outcome}</small></div><span>{p.category}</span><b>↗</b></Link>)}</section>
+<section><h2>Toolbox</h2><div className="tags">{skills.map(s=><span key={s}>{s}</span>)}</div></section>
+<section><h2>Beyond the code</h2>{achievements.map(a=><p key={a.title}>{a.title} — {a.detail}</p>)}<p style={{marginTop:20}}><Link href="/api">Also available as JSON ↗</Link></p></section>
+</div></>}
