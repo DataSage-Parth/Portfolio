@@ -14,7 +14,7 @@ import {marks,accents,shortNames,realLogos} from "./marks";
  *  - Grab / throw anything, click to open details
  */
 
-type Mode="hero"|"harbor";
+type Mode="hero"|"harbor"|"case";
 type Item={slug:string;label:string;body:Matter.Body;w:number;h:number;r:number;sail:number;accent:string;img:HTMLImageElement|null;hover:number;prevFrac:number};
 type Particle={x:number;y:number;vx:number;vy:number;life:number;r:number};
 
@@ -43,7 +43,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     const ctx=canvas.getContext("2d");
     if(!ctx)return;
     const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const hero=mode==="hero";
+    const hero=mode==="hero",caseScene=mode==="case";
     const {Engine,Bodies,Body,Composite}=Matter;
     const engine=Engine.create({gravity:{x:0,y:1,scale:0.001}});
 
@@ -112,11 +112,12 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
         Bodies.rectangle(W+30,H/2,60,H*8,{isStatic:true}),
         Bodies.rectangle(W/2,-2200,W*3,60,{isStatic:true}),
       ];
-      const n=projects.length;
+      const sceneProjects=caseScene?[]:projects;
+      const n=sceneProjects.length;
       const r=clamp(W/(W<520?17:19),22,52);
       const bw=clamp(W/7.4,W<520?58:94,152);
       const old=new Map(items.map(i=>[i.slug,i]));
-      items=projects.map((p,i)=>{
+      items=sceneProjects.map((p,i)=>{
         const pr=prev.find(q=>q.slug===p.slug);
         let x=(i+.5)/n*W+(Math.random()-.5)*20,y=hero?(reduce?level-r:-100-i*95):level-60;
         if(!first&&pr){x=pr.rx*W;y=pr.ry*H}
@@ -145,7 +146,8 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       const first=W===0;
       W=nw;H=nh;dpr=Math.min(2,window.devicePixelRatio||1);
       canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);
-      level=H*(hero?(W<720?.73:.71):.38);
+      level=H*(caseScene?.56:hero?(W<720?.73:.71):.38);
+      wrapEl.style.setProperty("--water-line",level+"px");
       const nn=Math.ceil(W/STEP)+2;
       if(nn!==N){N=nn;hg=new Float32Array(N);vl=new Float32Array(N);ld=new Float32Array(N);rd=new Float32Array(N)}
       layoutTitle();
@@ -359,10 +361,18 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       ctx.beginPath();ctx.ellipse(-r*.38,-r*.5,r*.26,r*.12,-.6,0,Math.PI*2);ctx.fill();
     };
 
+    const floating=()=>Array.from(wrapEl.querySelectorAll<HTMLElement>("[data-wave-float]"));
+    let caseFloats:HTMLElement[]=[];
+    let caseFloatsDropped=false;
     const draw=()=>{
       ctx.setTransform(dpr,0,0,dpr,0,0);
       ctx.clearRect(0,0,W,H);
       drawTitle();
+      if(caseScene){
+        if(!caseFloats.length)caseFloats=floating();
+        caseFloats.forEach((el,i)=>{const x=(i+.5)/caseFloats.length*W;const drop=reduce?0:Math.max(0,1-t*2+i*.08);el.style.setProperty("--wave-y",`${surf(x)-level-drop*drop*70}px`);el.style.setProperty("--wave-angle",`${reduce?0:clamp(Math.atan2(surf(x+12)-surf(x-12),24)*57.3,-7,7)}deg`);});
+        if(!reduce&&!caseFloatsDropped&&t>.75){caseFloatsDropped=true;caseFloats.forEach((_,i)=>disturb((i+.5)/caseFloats.length*W,2.8,22));}
+      }
 
       // back water
       const bg=ctx.createLinearGradient(0,level-30,0,H);
@@ -557,7 +567,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     <div ref={wrap} className={`scene scene-${mode} ${className}`}>
       <canvas ref={cv} className="scene-canvas" aria-hidden="true"/>
       {children}
-      <ul className="sr-only">{projects.map(p=><li key={p.slug}><Link href={"/projects/"+p.slug}>{p.name}</Link></li>)}</ul>
+      {mode!=="case"&&<ul className="sr-only">{projects.map(p=><li key={p.slug}><Link href={"/projects/"+p.slug}>{p.name}</Link></li>)}</ul>}
       {selected&&<aside className="boat-card" role="dialog" aria-label={selected.name}>
         <button className="boat-close" onClick={()=>setSel(null)} aria-label="Close project card">×</button>
         <p className="eyebrow">{selected.category}</p>

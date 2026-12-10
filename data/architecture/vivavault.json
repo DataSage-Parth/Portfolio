@@ -6,9 +6,9 @@
       "label": "Search page",
       "description": "Next.js App Router accepts query, subject and level.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "Subject, level and query filters help students find relevant viva reports.",
+        "tradeoff": "Broad searches can still return too much data or miss differently worded questions.",
+        "rebuild": "Add debounced inputs, accessible filter states and query benchmarks."
       }
     },
     {
@@ -16,9 +16,9 @@
       "label": "Supabase client",
       "description": "Builds filtered query and limits results to 100.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "The Supabase client centralizes filtered queries and bounds the returned result set.",
+        "tradeoff": "Network latency and database query costs affect responsiveness.",
+        "rebuild": "Select only needed columns and add cursor-based pagination."
       }
     },
     {
@@ -26,9 +26,9 @@
       "label": "PostgreSQL",
       "description": "Stores question records.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "PostgreSQL provides structured records suitable for filtering by subject and proctor.",
+        "tradeoff": "Search quality and speed depend on schema and indexing choices.",
+        "rebuild": "Review query plans and add targeted indexes where measurements justify them."
       }
     },
     {
@@ -36,9 +36,9 @@
       "label": "Question cards",
       "description": "Displays returned questions.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "Question cards make contributed experiences easy to scan.",
+        "tradeoff": "Rendering many cards increases browser work; user-contributed reports vary in quality.",
+        "rebuild": "Add paginated rendering, clearer evidence labels and accessibility tests."
       }
     }
   ],
@@ -65,8 +65,8 @@
     "n2",
     "n3"
   ],
-  "broke": "Search code records a previous limit of up to 1,000 rendered cards; now capped at 100. Actual performance impact: [FILL: measured before/after latency].",
-  "rebuild": "[FILL: rebuild plan]",
+  "broke": "The documented search implementation limits returned questions to 100 rather than rendering up to 1,000 cards. This bounds page work; before-and-after latency has not been measured in the supplied evidence.",
+  "rebuild": "Proposed next step: introduce cursor-based pagination, database search indexes and a repeatable benchmark for query latency, response size and rendering cost.",
   "sources": [
     "https://github.com/DataSage-Parth/Viva_Vault/blob/HEAD/README.md",
     "https://github.com/DataSage-Parth/Viva_Vault/blob/HEAD/src/app/search/page.tsx"

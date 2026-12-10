@@ -6,9 +6,9 @@
       "label": "Jinja interface",
       "description": "Student examination and slot pages.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "Server-rendered exam and slot pages keep the student workflow simple.",
+        "tradeoff": "Full-page updates provide less immediate feedback than richer client-side interfaces.",
+        "rebuild": "Improve accessible validation messages and empty states."
       }
     },
     {
@@ -16,9 +16,9 @@
       "label": "Flask booking route",
       "description": "Checks student role, booking window, availability and duplicate exam booking.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "Server-side validation protects booking rules even when a request bypasses the interface.",
+        "tradeoff": "A separate availability check and write need protection from concurrent requests.",
+        "rebuild": "Add transaction-aware validation and concurrent booking tests."
       }
     },
     {
@@ -26,9 +26,9 @@
       "label": "SQLAlchemy",
       "description": "Creates booking, decrements seats, writes history.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "The ORM groups booking records, seat changes and history into a relational workflow.",
+        "tradeoff": "Correctness depends on transaction boundaries and database constraints.",
+        "rebuild": "Test rollback behavior and enforce uniqueness where appropriate."
       }
     },
     {
@@ -36,9 +36,9 @@
       "label": "SQLite",
       "description": "Persists booking and history records.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "SQLite offers lightweight storage for an academic portal.",
+        "tradeoff": "Concurrent writes and larger deployments require careful evaluation.",
+        "rebuild": "Add migrations and evaluate PostgreSQL for higher concurrency."
       }
     }
   ],
@@ -65,8 +65,8 @@
     "n2",
     "n3"
   ],
-  "broke": "[FILL: documented failure or incident]",
-  "rebuild": "[FILL: rebuild plan]",
+  "broke": "Booking-window, duplicate-booking and seat-availability checks address foreseeable scheduling failures. The repository does not document a specific production incident.",
+  "rebuild": "Proposed next step: make seat allocation concurrency-safe at the database level, add tests for expired windows and duplicate requests, and record consistent booking audit events.",
   "sources": [
     "https://github.com/DataSage-Parth/EMP/blob/HEAD/README.md",
     "https://github.com/DataSage-Parth/EMP/blob/HEAD/routes/student_routes.py"

@@ -6,9 +6,9 @@
       "label": "Battle state",
       "description": "Active Pokémon, opponent, bench and legal actions.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "Representing the legal actions and current battle state keeps decisions tied to valid moves.",
+        "tradeoff": "The policy can only use information exposed by the simulator.",
+        "rebuild": "Add deterministic state fixtures covering difficult matchups."
       }
     },
     {
@@ -16,9 +16,9 @@
       "label": "Damage estimator",
       "description": "Estimates damage, knockout probability and retaliation.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "Damage and retaliation estimates help weigh immediate knockout opportunities against risk.",
+        "tradeoff": "Estimates are sensitive to modeling assumptions and uncertain opponent actions.",
+        "rebuild": "Validate estimates against simulator outcomes and log prediction errors."
       }
     },
     {
@@ -26,9 +26,9 @@
       "label": "Heuristic scoring",
       "description": "Scores legal moves and switches using risk and preservation terms.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "Heuristic scores combine several tactical objectives into a tractable decision.",
+        "tradeoff": "Hand-tuned weights may overfit the practice opponents.",
+        "rebuild": "Run controlled ablations and tune on separate evaluation seeds."
       }
     },
     {
@@ -36,9 +36,9 @@
       "label": "Action selection",
       "description": "Returns highest-scoring legal action.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "Ranking legal actions creates a straightforward, reproducible decision rule.",
+        "tradeoff": "Greedy selection may miss benefits that appear several turns later.",
+        "rebuild": "Compare limited lookahead against the current policy on matched seeds."
       }
     }
   ],
@@ -65,8 +65,8 @@
     "n2",
     "n3"
   ],
-  "broke": "README warns practice runs are not controlled comparisons; actual failure analysis: [FILL: documented failure or incident]",
-  "rebuild": "[FILL: rebuild plan]",
+  "broke": "The README records 28 losses in 2,000 custom-policy practice battles and warns that the default-policy comparison may use different seeds and opponent lineups. Specific loss causes and hidden tournament outcomes are unverified.",
+  "rebuild": "Proposed next step: replay losses with deterministic seeds, compare policies on identical opponent lineups, and run ablations of each heuristic term.",
   "sources": [
     "https://github.com/DataSage-Parth/Cynthia-Gauntlet/blob/HEAD/README.md",
     "https://github.com/DataSage-Parth/Cynthia-Gauntlet/blob/HEAD/policy.py"

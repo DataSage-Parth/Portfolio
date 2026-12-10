@@ -6,9 +6,9 @@
       "label": "Jinja / Bootstrap",
       "description": "Student drive pages and application interface.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "Server-rendered templates suit form-heavy recruitment workflows with minimal client-side complexity.",
+        "tradeoff": "Page navigations can be less fluid than an SPA for complex dashboards.",
+        "rebuild": "Extract reusable templates and improve form validation feedback."
       }
     },
     {
@@ -16,9 +16,9 @@
       "label": "Flask routes",
       "description": "Checks login, role, duplicate applications and deadline.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "Central route checks enforce role permissions, application deadlines and duplicate prevention.",
+        "tradeoff": "Rules repeated across endpoints can diverge over time.",
+        "rebuild": "Extract shared authorization and application validation logic."
       }
     },
     {
@@ -26,9 +26,9 @@
       "label": "SQLAlchemy",
       "description": "Creates and commits Application record.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "ORM relationships model students, drives and applications while keeping database operations readable.",
+        "tradeoff": "An ORM does not automatically prevent race conditions or inefficient queries.",
+        "rebuild": "Test transaction boundaries and enforce uniqueness in the database."
       }
     },
     {
@@ -36,9 +36,9 @@
       "label": "SQLite",
       "description": "Persists recruitment records.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "SQLite keeps local setup simple for a small academic project.",
+        "tradeoff": "Concurrent write capacity is limited compared with a server database.",
+        "rebuild": "Introduce database migrations and test a PostgreSQL deployment."
       }
     }
   ],
@@ -65,8 +65,8 @@
     "n2",
     "n3"
   ],
-  "broke": "[FILL: documented failure or incident]",
-  "rebuild": "[FILL: rebuild plan]",
+  "broke": "The documented workflow checks duplicate applications, deadlines and user permissions. These are important failure cases to test; no specific historical incident is documented.",
+  "rebuild": "Proposed next step: enforce uniqueness at the database boundary, add deadline and role-based integration tests, and consider PostgreSQL for simultaneous applications.",
   "sources": [
     "https://github.com/DataSage-Parth/Carrer-Dock/blob/HEAD/README.md",
     "https://github.com/DataSage-Parth/Carrer-Dock/blob/HEAD/routes/student_routes.py"

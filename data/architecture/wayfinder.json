@@ -6,9 +6,9 @@
       "label": "Vue dashboards",
       "description": "Role-specific user interfaces.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "Separate dashboards expose role-specific workflows without duplicating the whole application.",
+        "tradeoff": "Client-side role views are not a security boundary; backend authorization remains essential.",
+        "rebuild": "Add shared UI components and end-to-end tests for each role."
       }
     },
     {
@@ -16,9 +16,9 @@
       "label": "Flask REST API",
       "description": "Protected routes and booking validation.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "Centralized routes enforce JWT authentication, database role checks and booking rules.",
+        "tradeoff": "API contracts and authorization checks need consistent testing across endpoints.",
+        "rebuild": "Add contract tests, structured errors and access-control regression tests."
       }
     },
     {
@@ -26,9 +26,9 @@
       "label": "SQLite / ORM",
       "description": "Stores bookings; conditional seat decrement prevents over-capacity reservation.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "Relational records keep bookings, treks and users connected; conditional updates protect capacity.",
+        "tradeoff": "SQLite is easy to deploy locally but concurrent writes can become a bottleneck.",
+        "rebuild": "Move to PostgreSQL when needed and stress-test competing reservations."
       }
     },
     {
@@ -37,8 +37,8 @@
       "description": "Caches heavy list APIs and brokers Celery tasks.",
       "decisions": {
         "why": "Cache fallback preserves operation when Redis is down.",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "tradeoff": "Invalidation and broker outages introduce operational complexity.",
+        "rebuild": "Track cache hit rates, queue health and invalidation correctness separately."
       }
     },
     {
@@ -46,9 +46,9 @@
       "label": "Celery + Beat",
       "description": "Daily reminders, monthly reports and CSV exports.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "Background workers keep report generation and reminders off the request path; Beat handles schedules.",
+        "tradeoff": "Worker and scheduler availability matter, and retries may duplicate side effects.",
+        "rebuild": "Add idempotency keys, bounded retries and job-status monitoring."
       }
     }
   ],
@@ -79,8 +79,8 @@
     "n1",
     "n2"
   ],
-  "broke": "README documents Redis outage fallback; actual incident history: [FILL: documented failure or incident]",
-  "rebuild": "[FILL: rebuild plan]",
+  "broke": "Redis cache failures have a documented fallback to uncached data access. This protects ordinary reads, but queued jobs still depend on their broker. A dated production outage is not documented.",
+  "rebuild": "Proposed next step: use PostgreSQL for concurrent booking workloads, add idempotent job retries and monitoring, and load-test the seat-allocation transaction.",
   "sources": [
     "https://github.com/DataSage-Parth/Wayfinder/blob/HEAD/README.md",
     "https://github.com/DataSage-Parth/Wayfinder/blob/HEAD/backend/routes/trekker_routes.py"

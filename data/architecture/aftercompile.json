@@ -7,8 +7,8 @@
       "description": "Parses scan target and options.",
       "decisions": {
         "why": "Local operation without executing project code.",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "tradeoff": "Users need a compatible Python installation and must choose a scan target.",
+        "rebuild": "Add clearer preflight checks and machine-readable exit codes."
       }
     },
     {
@@ -16,9 +16,9 @@
       "label": "Source loader",
       "description": "Loads a directory or ZIP.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "A common directory/ZIP loader makes the same checks usable for both input formats.",
+        "tradeoff": "Archive handling needs safe extraction, size limits and path validation.",
+        "rebuild": "Add archive safety fixtures and explicit file-size budgets."
       }
     },
     {
@@ -28,7 +28,7 @@
       "decisions": {
         "why": "Evidence-based review, not certification.",
         "tradeoff": "Static coverage varies by project.",
-        "rebuild": "[FILL: rebuild plan]"
+        "rebuild": "Add rule-specific regression fixtures and report unsupported checks explicitly."
       }
     },
     {
@@ -36,9 +36,9 @@
       "label": "Report generator",
       "description": "Writes local audit reports.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "Multiple report formats support humans, automation and coding-agent remediation.",
+        "tradeoff": "Several output formats increase rendering and consistency testing requirements.",
+        "rebuild": "Use shared report schemas and snapshot-test each renderer."
       }
     },
     {
@@ -46,9 +46,9 @@
       "label": "Browser",
       "description": "Optionally opens generated HTML.",
       "decisions": {
-        "why": "[FILL: decision rationale]",
-        "tradeoff": "[FILL: decision trade-off]",
-        "rebuild": "[FILL: rebuild plan]"
+        "why": "Opening the generated HTML reduces friction without requiring a hosted service.",
+        "tradeoff": "Desktop browser and clipboard behavior varies by platform.",
+        "rebuild": "Keep a visible saved-file path and test offline report opening."
       }
     }
   ],
@@ -81,8 +81,8 @@
     "n3",
     "n4"
   ],
-  "broke": "README documents clipboard and browser-opening failure fallbacks; actual incident history: [FILL: documented failure or incident]",
-  "rebuild": "[FILL: rebuild plan]",
+  "broke": "The README documents fallbacks when clipboard access or automatic browser opening fails: saved reports remain available locally. Static coverage varies by project; no specific production incident is documented.",
+  "rebuild": "Proposed next step: add a reproducible fixture corpus with expected findings, publish per-rule coverage, and test false positives and regressions across framework versions.",
   "sources": [
     "https://github.com/DataSage-Parth/Aftercompile/blob/HEAD/README.md",
     "https://github.com/DataSage-Parth/Aftercompile/blob/HEAD/src/aftercompile/cli.py"
