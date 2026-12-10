@@ -11,6 +11,7 @@ export default function SailShell({panels}:{panels:ReactNode[]}){
  const go=useRef<(index:number,focus?:boolean)=>void>(()=>{});
  useEffect(()=>{
   const el=track.current;if(!el)return;
+  try{if(!document.createElement("canvas").getContext("2d"))return}catch{return}
   const media=window.matchMedia("(prefers-reduced-motion: reduce)");
   let settle=0,frame=0,requested:number|null=null,focusAfter=false,resizeWidth=0,wheelTime=0;
   const panels=Array.from(el.children) as HTMLElement[];
@@ -25,13 +26,13 @@ export default function SailShell({panels}:{panels:ReactNode[]}){
    i=Math.max(0,Math.min(stops.length-1,i));
    requested=i;focusAfter=focus;
    if(push)setHash(i,true);
-   el.scrollTo({left:panels[i].offsetLeft,behavior:instant||media.matches?"instant":"smooth"});
+   el.scrollTo({left:panels[i].offsetLeft,behavior:instant||media.matches?"auto":"smooth"});
    if(Math.abs(el.scrollLeft-panels[i].offsetLeft)<2)finish();
   };
   const finish=()=>{
    clearTimeout(settle);
    const i=panelIndex(el.scrollLeft,el.clientWidth);
-   announce(i);setHash(i,false);
+   motion.offset=el.scrollLeft;announce(i);setHash(i,false);
    if(focusAfter&&requested===i)panels[i].querySelector<HTMLElement>("[data-sail-heading]")?.focus({preventScroll:true});
    requested=null;focusAfter=false;
   };
@@ -48,7 +49,7 @@ export default function SailShell({panels}:{panels:ReactNode[]}){
    const i=stops.indexOf(a.dataset.sailTarget as typeof stops[number]);if(i<0)return;
    e.preventDefault();move(i,true);
   };
-  const keys=(e:KeyboardEvent)=>{
+  const keys=(e:KeyboardEvent)=>{if(!el.closest(".sail-shell[data-ready=true]"))return;
    const target=e.target as HTMLElement|null;
    if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||target?.closest("input,textarea,select,[contenteditable=true],[data-sail-local-keys]"))return;
    if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
@@ -69,9 +70,12 @@ export default function SailShell({panels}:{panels:ReactNode[]}){
   document.addEventListener("click",nav);document.addEventListener("keydown",keys);
   window.addEventListener("popstate",fromHistory);window.addEventListener("hashchange",fromHistory);
   const ro=new ResizeObserver(resize);ro.observe(el);
+  const header=document.querySelector("body > header");const shell=el.parentElement;
+  const measureHeader=()=>{if(header&&shell)shell.style.setProperty("--sail-nav",Math.ceil(header.getBoundingClientRect().height)+"px")};
+  const headerObserver=new ResizeObserver(measureHeader);if(header)headerObserver.observe(header);measureHeader();
   setReady(true);
   const initial=requestAnimationFrame(()=>{resizeWidth=el.clientWidth;fromHistory()});
-  return()=>{cancelAnimationFrame(initial);cancelAnimationFrame(frame);clearTimeout(settle);ro.disconnect();go.current=()=>{};el.removeEventListener("scroll",scroll);el.removeEventListener("wheel",wheel);document.removeEventListener("click",nav);document.removeEventListener("keydown",keys);window.removeEventListener("popstate",fromHistory);window.removeEventListener("hashchange",fromHistory)};
+  return()=>{cancelAnimationFrame(initial);cancelAnimationFrame(frame);clearTimeout(settle);ro.disconnect();headerObserver.disconnect();go.current=()=>{};el.removeEventListener("scroll",scroll);el.removeEventListener("wheel",wheel);document.removeEventListener("click",nav);document.removeEventListener("keydown",keys);window.removeEventListener("popstate",fromHistory);window.removeEventListener("hashchange",fromHistory)};
  },[motion]);
  return <div className="sail-shell" data-ready={ready?"true":undefined}>
   {ready&&<WaterScene mode="hero" title="Parth Sharma" className="sail-water" sail={motion}/>}

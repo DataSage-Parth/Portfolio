@@ -58,3 +58,9 @@ body:has(.sail-shell[data-ready=true])>footer{display:none}
 .sail-home .sail-boat-card{position:absolute!important;inset:auto max(18px,calc((100% - 1120px)/2)) calc(var(--sail-controls) + 12px) auto!important;width:min(380px,calc(100% - 36px));max-height:calc(100% - var(--sail-nav) - var(--sail-controls) - 24px);z-index:10;overflow:auto;background:#182526fa}
 @media(max-width:760px){.sail-shell[data-water-ready=true][data-water-compact=false] .sail-home-intro .sail-actions .button{font-size:12px;padding:8px 12px;min-height:44px}.sail-home .sail-boat-card{inset:auto 12px calc(var(--sail-controls) + 8px) 12px!important;width:auto}.sail-shell[data-water-ready=true][data-water-compact=false] .sail-home-content>.sail-eyebrow{font-size:10px;top:calc(var(--sail-nav) + 5px)}}
 @media(prefers-reduced-motion:reduce){.sail-shell[data-water-ready=true] .sail-home-drag{touch-action:pan-x pan-y}}
+
+/* Keep native scroll and focus available at small heights/zoom; no hidden content on fallback. */
+.sail-shell[data-ready=true] .sail-track{scroll-behavior:auto}
+.sail-panel [data-sail-heading]:focus-visible{outline:3px solid #fff;outline-offset:5px}
+.sail-shell[data-ready=true] .sail-panel-scroll:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+@media(prefers-reduced-motion:reduce){.sail-shell .sail-home-drag{display:none!important}}

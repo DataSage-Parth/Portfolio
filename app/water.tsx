@@ -153,7 +153,8 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
     }else if(mobile&&!reduce){setTiltStatus("unavailable")}
     const onVisibility=()=>{
       lastWindow=null;windowX=0;windowY=0;
-      if(!document.hidden){last=performance.now();acc=0}
+      if(document.hidden){cancelAnimationFrame(raf);raf=0;clearDrag()}
+      else{last=performance.now();acc=0;if(visible&&!raf)raf=requestAnimationFrame(loop)}
     };
     document.addEventListener("visibilitychange",onVisibility);
 
@@ -241,7 +242,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
     const resize=()=>{
       const r=(home??wrapEl).getBoundingClientRect();
       const nw=Math.max(1,r.width),nh=Math.max(1,r.height);
-      compact=!!sail&&(nh<590||nw<320);
+      compact=!!sail&&(reduce||nh<650||nw<340);
       if(sailRoot)sailRoot.dataset.waterCompact=String(compact);
       const first=W===0,previousW=W,previousH=H;
       const nextDpr=Math.min(lowPower?1.35:2,window.devicePixelRatio||1);
@@ -671,9 +672,9 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       if(ptr.x>-999){ptr.vx=p.x-ptr.x;ptr.vy=p.y-ptr.y}
       ptr.x=p.x;ptr.y=p.y;ptr.touch=e.pointerType==="touch";
       if(!ptr.touch||drag)ptr.active=true;
-      if(drag)drag.moved=Math.max(drag.moved,Math.hypot(p.x-drag.sx,p.y-drag.sy));
-      else if(pointerHome()){hover=hit(p.x,p.y);canvas.style.cursor=hover?"pointer":"default";if(home)home.style.cursor=hover?"pointer":""}
+      if(!sail)moveHome(e);
     };
+    const moveHome=(e:PointerEvent)=>{if(!pointerHome())return;const p=rel(e);if(drag)drag.moved=Math.max(drag.moved,Math.hypot(p.x-drag.sx,p.y-drag.sy));else{hover=hit(p.x,p.y);canvas.style.cursor=hover?"pointer":"default";if(home)home.style.cursor=hover?"pointer":""}};
     const onDown=(e:PointerEvent)=>{
       const p=rel(e);ptr.x=p.x;ptr.y=p.y;ptr.touch=e.pointerType==="touch";ptr.active=true;
       if(!pointerHome())return;
@@ -694,19 +695,19 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       canvas.style.cursor=hover?"pointer":"default";
     };
     const onLeave=()=>{ptr.active=false;hover=null;ptr.x=-9999};
-    const input=track??canvas;
+    const input:HTMLElement=track??canvas;
     const waveDown=(e:PointerEvent)=>{const p=rel(e);ptr.x=p.x;ptr.y=p.y;ptr.active=true;ptr.touch=e.pointerType==="touch"};
     const waveUp=()=>{if(ptr.touch)ptr.active=false};
     const onCancel=()=>clearDrag();
     if(sail&&home){
       input.addEventListener("pointerdown",waveDown);input.addEventListener("pointerup",waveUp);
-      home.addEventListener("pointerdown",onDown);home.addEventListener("pointerup",onUp);home.addEventListener("pointercancel",onCancel);home.addEventListener("lostpointercapture",onCancel);
+      home.addEventListener("pointermove",moveHome);home.addEventListener("pointerdown",onDown);home.addEventListener("pointerup",onUp);home.addEventListener("pointercancel",onCancel);home.addEventListener("lostpointercapture",onCancel);
     }else{canvas.addEventListener("pointerdown",onDown);canvas.addEventListener("pointerup",onUp)}
     input.addEventListener("pointermove",onMove);input.addEventListener("pointercancel",onCancel);input.addEventListener("pointerleave",onLeave);
 
     const ro=new ResizeObserver(()=>{resize();if(reduce&&!raf)raf=requestAnimationFrame(loop)});
     ro.observe(wrapEl);
-    const io=new IntersectionObserver(es=>{visible=es[0]?.isIntersecting??true});
+    const io=new IntersectionObserver(es=>{visible=es[0]?.isIntersecting??true;if(!visible){cancelAnimationFrame(raf);raf=0;clearDrag()}else if(!document.hidden&&!raf){last=performance.now();raf=requestAnimationFrame(loop)}});
     io.observe(wrapEl);
     const homeObserver=home?new IntersectionObserver(es=>{homeVisible=(es[0]?.intersectionRatio??0)>=.5;if(!homeVisible){clearDrag();setSel(null)}},{root:track,threshold:.5}):null;
     if(home)homeObserver?.observe(home);
@@ -717,9 +718,10 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
 
     const loop=(now:number)=>{
       if(disposed)return;
-      raf=requestAnimationFrame(loop);
+      raf=0;
       const elapsed=now-last,dt=Math.min(100,elapsed);last=now;
       if(!visible||document.hidden){lastWindow=null;windowX=0;windowY=0;return}
+      if(!reduce)raf=requestAnimationFrame(loop);
       if(!reduce){
         // A restored desktop browser window exposes its screen coordinates.
         // Movement of a tab within an otherwise stationary window is not exposed.
@@ -738,14 +740,14 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       if(reduce){cancelAnimationFrame(raf);raf=0;}
     };
     raf=requestAnimationFrame(loop);
-    const redrawStatic=()=>{if(reduce&&!raf)raf=requestAnimationFrame(loop)};
+    const redrawStatic=()=>{if(reduce&&!raf&&!document.hidden)raf=requestAnimationFrame(loop)};
     track?.addEventListener("scroll",redrawStatic,{passive:true});
 
     return()=>{
       disposed=true;stopTilt();tiltAction.current=()=>{};document.removeEventListener("visibilitychange",onVisibility);cancelAnimationFrame(raf);ro.disconnect();io.disconnect();
       homeObserver?.disconnect();clearDrag();track?.removeEventListener("scroll",redrawStatic);
       input.removeEventListener("pointermove",onMove);input.removeEventListener("pointercancel",onCancel);input.removeEventListener("pointerleave",onLeave);
-      if(sail&&home){input.removeEventListener("pointerdown",waveDown);input.removeEventListener("pointerup",waveUp);home.removeEventListener("pointerdown",onDown);home.removeEventListener("pointerup",onUp);home.removeEventListener("pointercancel",onCancel);home.removeEventListener("lostpointercapture",onCancel)}else{canvas.removeEventListener("pointerdown",onDown);canvas.removeEventListener("pointerup",onUp)}
+      if(sail&&home){input.removeEventListener("pointerdown",waveDown);input.removeEventListener("pointerup",waveUp);home.removeEventListener("pointermove",moveHome);home.removeEventListener("pointerdown",onDown);home.removeEventListener("pointerup",onUp);home.removeEventListener("pointercancel",onCancel);home.removeEventListener("lostpointercapture",onCancel)}else{canvas.removeEventListener("pointerdown",onDown);canvas.removeEventListener("pointerup",onUp)}
       if(sailRoot){delete sailRoot.dataset.waterReady;delete sailRoot.dataset.waterCompact}
       Composite.clear(engine.world,false);Engine.clear(engine);
     };
