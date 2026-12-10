@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {stops,stopNames,hashIndex,panelIndex,type SailState} from "./sail-state";
 import "./sail.css";
+import WaterScene from "./water";
 
 export default function SailShell({panels}:{panels:ReactNode[]}){
  const track=useRef<HTMLDivElement>(null),home=useRef<HTMLElement>(null),drag=useRef<HTMLDivElement>(null);
@@ -73,6 +74,7 @@ export default function SailShell({panels}:{panels:ReactNode[]}){
   return()=>{cancelAnimationFrame(initial);cancelAnimationFrame(frame);clearTimeout(settle);ro.disconnect();go.current=()=>{};el.removeEventListener("scroll",scroll);el.removeEventListener("wheel",wheel);document.removeEventListener("click",nav);document.removeEventListener("keydown",keys);window.removeEventListener("popstate",fromHistory);window.removeEventListener("hashchange",fromHistory)};
  },[motion]);
  return <div className="sail-shell" data-ready={ready?"true":undefined}>
+  {ready&&<WaterScene mode="hero" title="Parth Sharma" className="sail-water" sail={motion}/>}
   <div ref={track} className="sail-track" aria-label="Portfolio sections">
    {stops.map((s,i)=><section ref={i===0?home:undefined} key={s} id={s} className={"sail-panel sail-"+s} aria-label={stopNames[i]} inert={ready&&active!==i}><div className="sail-panel-scroll">{panels[i]}</div>{i===0&&<div ref={drag} className="sail-home-drag" aria-hidden="true"/>}</section>)}
   </div>

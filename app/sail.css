@@ -38,3 +38,23 @@ body:has(.sail-shell[data-ready=true])>footer{display:none}
 .sail-counter{font-size:11px;font-variant-numeric:tabular-nums;color:#d8e8e4;white-space:nowrap}
 @media(max-width:760px){.sail-shell{--sail-nav:110px;--sail-controls:74px}.sail-panel-scroll{padding-inline:18px}.sail-panel .sail-list{grid-template-columns:1fr;gap:12px}.sail-panel [data-sail-heading]{font-size:clamp(34px,10vw,54px)}.sail-panel .sail-lead{font-size:16px}.sail-panel .sail-card{padding:15px}.sail-controls{gap:4px;padding:5px 7px}.sail-progress button{width:28px}.sail-counter{display:none}}
 @media(prefers-reduced-motion:reduce){.sail-shell *{scroll-behavior:auto!important}}
+
+/* One persistent canvas behind the native track. */
+.sail-shell .scene.sail-water{position:fixed;inset:0;width:100vw;height:100dvh;z-index:0;border:0;border-radius:0;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,#24292b 0%,#15191b 58%,#101617 100%)}
+.sail-water .scene-canvas{pointer-events:none}
+.sail-shell .sail-tilt-controls{position:absolute;z-index:21;top:auto;bottom:76px;left:12px;right:auto;align-items:flex-start;pointer-events:none}
+.sail-shell .sail-tilt-controls .water-tilt-toggle{pointer-events:auto}
+.sail-shell[data-water-ready=true][data-water-compact=false] .sail-home .sail-panel-scroll{overflow-y:hidden}
+.sail-shell[data-water-ready=true][data-water-compact=false] .sail-home-content{position:static;text-align:center}
+.sail-shell[data-water-ready=true][data-water-compact=false] .sail-home-content>.sail-eyebrow{position:absolute;top:calc(var(--sail-nav) + 8px);left:18px;right:18px;z-index:2;margin:0}
+.sail-shell[data-water-ready=true][data-water-compact=false] .sail-home-content h1{position:absolute;left:4%;right:4%;top:var(--name-top,20%);height:calc(var(--name-bottom,35%) - var(--name-top,20%));margin:0;color:transparent;pointer-events:none}
+.sail-shell[data-water-ready=true][data-water-compact=false] .sail-home-intro{position:absolute;top:calc(var(--name-bottom,40%) + 5px);left:18px;right:18px;z-index:2}
+.sail-shell[data-water-ready=true][data-water-compact=false] .sail-home-intro .sail-lead{margin:0 auto 5px;font-size:clamp(15px,1.8vw,21px);line-height:1.35}
+.sail-shell[data-water-ready=true][data-water-compact=false] .sail-home-intro>p:not(.sail-lead){margin:0;color:#eef9f6;font-size:clamp(14px,1.6vw,18px);font-weight:700}
+.sail-shell[data-water-ready=true][data-water-compact=false] .sail-home-intro .sail-actions{justify-content:center;margin:12px 0 0;gap:8px}
+.sail-shell[data-water-ready=true][data-water-compact=false] .sail-home-links{position:absolute;left:16px;right:16px;bottom:calc(var(--sail-controls) + 10px);z-index:5;justify-content:center;clip-path:inset(50%);pointer-events:none;margin:0}
+.sail-shell[data-water-ready=true][data-water-compact=false] .sail-home-links:focus-within{clip-path:none;pointer-events:auto;background:#131e20f5;padding:12px;border-radius:12px}
+.sail-shell[data-water-ready=true][data-water-compact=false] .sail-home-drag{display:block;position:absolute;top:calc(var(--water-line,76%) - 52px);left:16px;right:0;bottom:var(--sail-controls);z-index:1;touch-action:none}
+.sail-home .sail-boat-card{position:absolute!important;inset:auto max(18px,calc((100% - 1120px)/2)) calc(var(--sail-controls) + 12px) auto!important;width:min(380px,calc(100% - 36px));max-height:calc(100% - var(--sail-nav) - var(--sail-controls) - 24px);z-index:10;overflow:auto;background:#182526fa}
+@media(max-width:760px){.sail-shell[data-water-ready=true][data-water-compact=false] .sail-home-intro .sail-actions .button{font-size:12px;padding:8px 12px;min-height:44px}.sail-home .sail-boat-card{inset:auto 12px calc(var(--sail-controls) + 8px) 12px!important;width:auto}.sail-shell[data-water-ready=true][data-water-compact=false] .sail-home-content>.sail-eyebrow{font-size:10px;top:calc(var(--sail-nav) + 5px)}}
+@media(prefers-reduced-motion:reduce){.sail-shell[data-water-ready=true] .sail-home-drag{touch-action:pan-x pan-y}}
