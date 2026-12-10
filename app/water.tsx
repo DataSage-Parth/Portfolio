@@ -64,7 +64,6 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     let phoneTilt=0,gravityX=0,windowX=0,windowY=0,caseDrift=0;
     let lastWindow:WindowSample|null=null;
     let tiltEnabled=false,hasOrientation=false;
-    let lastOrientation=0;
     const mobile=window.matchMedia("(pointer: coarse)").matches;
     const orientationCtor=window.DeviceOrientationEvent as (typeof DeviceOrientationEvent & {requestPermission?:()=>Promise<string>})|undefined;
     const sensorAvailable=typeof orientationCtor!=="undefined";
@@ -72,10 +71,9 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     const onOrientation=(e:DeviceOrientationEvent)=>{
       if(!tiltEnabled||disposed||e.beta===null||e.gamma===null||!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;
       phoneTilt=tiltGravity(e.beta,e.gamma,screenAngle());
-      lastOrientation=performance.now();
       if(!hasOrientation){hasOrientation=true;setTiltStatus("on")}
     };
-    const stopTilt=()=>{tiltEnabled=false;phoneTilt=0;hasOrientation=false;lastOrientation=0;window.removeEventListener("deviceorientation",onOrientation)};
+    const stopTilt=()=>{tiltEnabled=false;phoneTilt=0;hasOrientation=false;window.removeEventListener("deviceorientation",onOrientation)};
     const startTilt=()=>{tiltEnabled=true;hasOrientation=false;window.addEventListener("deviceorientation",onOrientation,{passive:true});setTiltStatus("enable")};
     setTiltStatus("hidden");
     if(mobile&&!reduce&&sensorAvailable){
@@ -94,7 +92,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       };
     }else if(mobile&&!reduce){setTiltStatus("unavailable")}
     const onVisibility=()=>{
-      lastWindow=null;windowX=0;windowY=0;phoneTilt=0;
+      lastWindow=null;windowX=0;windowY=0;
       if(!document.hidden){last=performance.now();acc=0}
     };
     document.addEventListener("visibilitychange",onVisibility);
@@ -208,7 +206,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       t+=1/60;
       ptr.vx*=.85;ptr.vy*=.85;
       // Gravity tilts the resting water surface and acts on the same Matter bodies.
-      const sensor=hasOrientation&&performance.now()-lastOrientation<2500?phoneTilt:0;
+      const sensor=hasOrientation?phoneTilt:0;
       const target=clamp(sensor*.85+windowX,-.9,.9);
       gravityX+=(target-gravityX)*.075;
       engine.gravity.x=gravityX*.65;
@@ -444,16 +442,21 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     const floating=()=>Array.from(wrapEl.querySelectorAll<HTMLElement>("[data-wave-float]"));
     let caseFloats:HTMLElement[]=[];
     let caseFloatsDropped=false;
+    let caseWidths:number[]=[];
+    let caseMeasureW=0;
     const draw=()=>{
       ctx.setTransform(dpr,0,0,dpr,0,0);
       ctx.clearRect(0,0,W,H);
       drawTitle();
       if(caseScene){
         if(!caseFloats.length)caseFloats=floating();
+        if(caseMeasureW!==W||caseWidths.length!==caseFloats.length){
+          caseWidths=caseFloats.map(el=>(el.firstElementChild as HTMLElement|null)?.offsetWidth??0);caseMeasureW=W;
+        }
         caseFloats.forEach((el,i)=>{
           const slot=W/caseFloats.length,center=(i+.5)*slot;
           // Keep accessible link targets in their lanes while they ride the current.
-          const gap=Math.max(0,slot-(el.firstElementChild?.getBoundingClientRect().width??slot));
+          const gap=Math.max(0,slot-(caseWidths[i]||slot));
           const dx=reduce?0:caseDrift*Math.min(24,gap*.42);
           const x=center+dx;
           const drop=reduce?0:Math.max(0,1-t*2+i*.08);
