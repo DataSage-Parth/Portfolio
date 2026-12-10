@@ -28,7 +28,7 @@
     {
       "slug": "aftercompile",
       "name": "Aftercompile",
-      "outcome": "Published on PyPI with 194 audit rule IDs; [FILL: downloads / stars]",
+      "outcome": "Published on PyPI with 194 audit rule IDs.",
       "category": "Open source · Developer tooling",
       "description": "A local-first audit toolkit for AI-built applications. Scans directories and ZIP archives without executing or uploading source code.",
       "details": "The Python CLI produces evidence-based audit reports in HTML, PDF, JSON and Markdown, with remediation prompts and regression comparison. Its catalogue includes 194 rule IDs; coverage varies by project. Public alpha, not a security certification.",
@@ -45,12 +45,15 @@
           "value": "194",
           "status": "Repository documented"
         }
-      ]
+      ],
+      "repositoryCreated": "2026-11-29",
+      "role": "Developer — CLI, static analysis and audit reporting",
+      "collaboration": null
     },
     {
       "slug": "wayfinder",
       "name": "Wayfinder",
-      "outcome": "Automates reminders, monthly reports and CSV exports; [FILL: bookings / users]",
+      "outcome": "Automates reminders, monthly reports and CSV exports.",
       "category": "Full-stack · Trek management",
       "description": "Role-based trekking platform with Vue 3 dashboards, Flask REST APIs and booking validation.",
       "details": "JWT authorization with database role checks, duplicate booking and capacity validation, Redis caching with invalidation and fallback, Celery and Celery Beat for reminders, monthly reports and asynchronous CSV exports.",
@@ -65,7 +68,10 @@
       ],
       "repo": "https://github.com/DataSage-Parth/Wayfinder",
       "live": "",
-      "metrics": []
+      "metrics": [],
+      "repositoryCreated": "2026-12-09",
+      "role": "Developer — booking workflows, REST endpoints and background jobs",
+      "collaboration": null
     },
     {
       "slug": "vivavault",
@@ -91,12 +97,15 @@
           "source": "https://vivavault.vercel.app/",
           "note": "[FILL: analytics evidence]"
         }
-      ]
+      ],
+      "repositoryCreated": "2026-03-25",
+      "role": "Developer — student knowledge base and community contributions",
+      "collaboration": null
     },
     {
       "slug": "careerdock",
       "name": "CareerDock",
-      "outcome": "Earned an S grade at IIT Madras; [FILL: applications / placements]",
+      "outcome": "Earned an S grade at IIT Madras.",
       "category": "Full-stack · Recruitment",
       "description": "Campus recruitment portal with separate administrator, company and student workflows.",
       "details": "Earned an S grade in Modern Application Development I at IIT Madras. Supports placement drive approvals, applications, candidate shortlisting, placement records and role-based access control.",
@@ -114,12 +123,15 @@
           "value": "S",
           "status": "Owner-reported"
         }
-      ]
+      ],
+      "repositoryCreated": "2026-05-14",
+      "role": "Developer — recruitment workflows and role-based access",
+      "collaboration": null
     },
     {
       "slug": "cynthia-gauntlet",
       "name": "Cynthia's Gauntlet",
-      "outcome": "Runner-up; 98.6% win rate in 2,000 practice battles.",
+      "outcome": "Runner-up; 98.6% win rate in 2,000 practice battles (not tournament results).",
       "category": "Hackathon · Algorithmic strategy",
       "description": "Custom battle policy and team optimization for a constrained Pokémon simulation challenge.",
       "details": "The repository documents 1,972 wins across 2,000 practice battles with the custom policy (98.6%). These are practice results, not official tournament performance or a controlled comparison.",
@@ -136,12 +148,15 @@
           "value": "1972/2000 (98.6%)",
           "status": "Repository documented; not tournament results"
         }
-      ]
+      ],
+      "repositoryCreated": "2026-11-26",
+      "role": "Developer — battle policy and team optimization",
+      "collaboration": null
     },
     {
       "slug": "emp",
       "name": "Examination Management Portal",
-      "outcome": "Supports exam scheduling and seat allocation; [FILL: exams / bookings]",
+      "outcome": "Supports exam scheduling, seat allocation and results.",
       "category": "Full-stack · Education",
       "description": "An academic examination workflow application for scheduling, seat allocation and results.",
       "details": "The repository documents a Flask application with relational data models and administrator and student workflows.",
@@ -153,7 +168,10 @@
       ],
       "repo": "https://github.com/DataSage-Parth/EMP",
       "live": "",
-      "metrics": []
+      "metrics": [],
+      "repositoryCreated": "2026-09-20",
+      "role": "Developer — exam scheduling, seat allocation and results",
+      "collaboration": null
     }
   ],
   "achievements": [

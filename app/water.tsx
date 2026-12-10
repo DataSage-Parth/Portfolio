@@ -768,7 +768,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
         <div className="tags">{selected.stack.map(s=><span key={s}>{s}</span>)}</div>
         <div className="actions">
           <Link className="button" href={"/projects/"+selected.slug}>Open case file →</Link>
-          {selected.live&&<a className="button secondary" href={selected.live} target="_blank" rel="noopener noreferrer">Live ↗</a>}
+          {selected.live&&<a className="button secondary" href={selected.live} target="_blank" rel="noopener noreferrer">{selected.slug==="aftercompile"?"PyPI":"Live"} ↗</a>}
           <a className="button secondary" href={selected.repo} target="_blank" rel="noopener noreferrer">Source ↗</a>
         </div>
       </aside>;return sail?sail.home.current?createPortal(card,sail.home.current):null:card})()}

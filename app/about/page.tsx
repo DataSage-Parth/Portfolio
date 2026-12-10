@@ -1,5 +1,5 @@
 import Link from "next/link";
-import {profile,skills} from "../data";
+import {profile,skillGroups} from "../data";
 import SharkWindow from "./shark-window";
 
 export const metadata={title:"About — My ocean",description:"Why water represents Parth Sharma, and the story behind his developer portfolio."};
@@ -29,7 +29,7 @@ export default function Page(){
      <p>{profile.intro}</p>
      <div className="story-symbols story-two">
        <article className="story-glass"><span className="story-number">EDUCATION</span><h3>Indian Institute of Technology Madras</h3><p>BS in Data Science and Applications · Currently studying</p></article>
-       <article className="story-glass"><span className="story-number">THE TOOLBOX</span><h3>Things I build with</h3><div className="tags">{skills.map(s=><span key={s}>{s}</span>)}</div></article>
+       <article className="story-glass"><span className="story-number">THE TOOLBOX</span><h3>Things I build with</h3><div>{skillGroups.map(g=><div key={g.label}><h4>{g.label}</h4><div className="tags">{g.items.map(s=><span key={s}>{s}</span>)}</div></div>)}</div></article>
      </div>
    </section>
    <section className="story-chapter story-destination">
