@@ -1,7 +1,8 @@
+import {pageMetadata} from "../seo";
 import {projects} from "../data";
 import PrintButton from "./print";
 import {DocumentPreview,previewPages} from "../document-previews";
-export const metadata={title:"Résumé",description:"Education, technical skills and project résumé of Parth Sharma."};
+export const metadata=pageMetadata("Résumé","Preview and download Parth Sharma's original résumé, with education, skills, software projects and achievements.","resume/");
 export default function Resume(){
  const pages=previewPages("resume");
  return <div className="wrap resume-preview-shell">

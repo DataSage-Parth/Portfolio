@@ -1,9 +1,11 @@
+import LegacySailRedirect from "../legacy-sail-redirect";
+import {pageMetadata} from "../seo";
 import Link from "next/link";
 import type {ReactNode} from "react";
 import {profile} from "../data";
 import WaterScene from "../water";
 
-export const metadata={title:"Contact — Send a signal",description:"Connect with Parth Sharma for internships, collaborations and software engineering conversations."};
+export const metadata=pageMetadata("Contact","Contact Parth Sharma about software engineering, backend and full-stack internships or collaborations.","contact/");
 
 const icons:Record<string,ReactNode>={
  Email:<><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></>,
@@ -19,6 +21,7 @@ function Icon({name}:{name:string}){return <svg aria-hidden="true" width="26" he
 export default function Page(){
  const links=[{label:"Email",url:"mailto:"+profile.email},...profile.links];
  return <article className="wrap contact-story">
+  <LegacySailRedirect stop="contact"/>
    <div className="story-intro contact-intro">
      <p className="eyebrow">Beyond the harbor / Contact</p>
      <h1>Every wave starts<br/>with a <span>connection.</span></h1>

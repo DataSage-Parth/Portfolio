@@ -1,1 +1,3 @@
+import {pageMetadata} from "./seo";
+export const metadata=pageMetadata("Page not found","This portfolio page could not be found. Return to the home page to explore projects.","404.html");
 import Link from "next/link";export default function NotFound(){return <section className="hero"><p className="eyebrow">Error 404</p><h1>Page not found.</h1><p>That page may have moved or does not exist.</p><Link className="button" href="/">Return home</Link></section>}

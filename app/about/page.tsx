@@ -1,11 +1,14 @@
+import LegacySailRedirect from "../legacy-sail-redirect";
+import {pageMetadata} from "../seo";
 import Link from "next/link";
 import {profile,skillGroups} from "../data";
 import SharkWindow from "./shark-window";
 
-export const metadata={title:"About — My ocean",description:"Why water represents Parth Sharma, and the story behind his developer portfolio."};
+export const metadata=pageMetadata("About — My ocean","Meet Parth Sharma, an IIT Madras student who connects his love of the ocean with calm, focused software engineering.","about/");
 
 export default function Page(){
  return <article className="wrap ocean-story">
+  <LegacySailRedirect stop="about"/>
    <div className="story-intro">
      <p className="eyebrow">01 / Beneath the surface</p>
      <h1>My world moves<br/><span>like water.</span></h1>

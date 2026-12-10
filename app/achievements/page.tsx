@@ -1,9 +1,11 @@
+import LegacySailRedirect from "../legacy-sail-redirect";
+import {pageMetadata} from "../seo";
 import Link from "next/link";
 import {achievements} from "../data";
 import WaterScene from "../water";
 import {DocumentPreview,documentUrl,hasDocument,previewPages} from "../document-previews";
 
-export const metadata={title:"Achievements",description:"Milestones in software engineering and music."};
+export const metadata=pageMetadata("Achievements","Cynthia's Gauntlet hackathon runner-up and Paradox Unwind solo singing winner, IIT Madras, 2026.","achievements/");
 
 function AwardMark({singing}:{singing:boolean}){
  return <svg viewBox="0 0 80 80" width="74" height="74" fill="none" aria-hidden="true">
@@ -20,6 +22,7 @@ export default function Page(){
  const certificatePresent=hasDocument(singingCertificate);
  const certificatePages=previewPages("singing");
  return <article className="wrap achievements-story">
+  <LegacySailRedirect stop="achievements"/>
   <div className="story-intro achievements-intro">
    <p className="eyebrow">03 / Achievements</p>
    <h1>Every tide leaves<br/><span>a mark.</span></h1>

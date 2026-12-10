@@ -1,9 +1,8 @@
+import LegacySailRedirect from "../legacy-sail-redirect";
+import {pageMetadata} from "../seo";
 import WaterScene from "../water";
 
-export const metadata={
- title:"Community",
- description:"Making technical learning more accessible through software and educational content."
-};
+export const metadata=pageMetadata("Community","Datapocalypse and VivaVault: educational content and student-driven technical learning platforms.","community/");
 
 const channels=[
  {name:"Datapocalypse",kind:"youtube",category:"Educational YouTube channel",description:"Programming, viva preparation and technical concepts, shared to make learning a little easier for other students.",url:"https://www.youtube.com/@Datapocalypse-01",action:"Explore the channel",metrics:[{value:"1,364",label:"Subscribers"},{value:"100K+",label:"Views"}]},
@@ -18,6 +17,7 @@ function CommunityMark({kind}:{kind:string}){
 
 export default function Page(){
  return <article className="wrap community-story">
+  <LegacySailRedirect stop="community"/>
   <div className="story-intro community-intro">
    <p className="eyebrow">04 / Community &amp; education</p>
    <h1>Knowledge moves<br/><span>like waves.</span></h1>
