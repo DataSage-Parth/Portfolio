@@ -106,3 +106,6 @@ body:has(:is(.sail-shell[data-ready=true],html[data-sail-enabled=true] .sail-she
 .sail-shell[data-water-ready=true][data-water-compact=false] .sail-home-content h1{top:16dvh;height:22dvh}
 }
 @media(max-width:719px) and (min-height:650px) and (min-width:340px) and (prefers-reduced-motion:no-preference){:is(.sail-shell[data-ready=true],html[data-sail-enabled=true] .sail-shell) .sail-home-content h1{font-size:clamp(60px,15vw,100px);max-width:92%;margin-inline:auto}:is(.sail-shell[data-ready=true],html[data-sail-enabled=true] .sail-shell) .sail-home-intro .sail-actions .button{font-size:12px;padding:8px 12px;min-height:44px}}
+
+/* Drag the floating objects without selecting the surrounding hero text. */
+.sail-home-drag{user-select:none;-webkit-user-select:none}

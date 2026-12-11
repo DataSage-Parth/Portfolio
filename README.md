@@ -34,3 +34,6 @@ The separate feature-branch verification workflow does not publish to GitHub Pag
 - Aftercompile: owner-reported successful tests on 50+ apps and websites; optional follow-up: publish reproducible test cases and adoption metrics.
 - VivaVault: owner-provided Vercel Analytics screenshot, last 30 days as of Dec 11, 2026: 12,115 visitors, 33,124 page views, 45% bounce rate. The private dashboard screenshot is not published.
 - Pending: hackathon certificate.
+
+### Brave and interactive preview
+The branch workflow builds an offline preview ZIP (`portfolio-interactive-preview`) before browser checks. Extract it and run `python -m http.server 8000` in the extracted directory, then open `http://localhost:8000/Portfolio/` in Brave. The separate Brave job installs the official stable Linux binary and checks desktop navigation, logo dragging, mobile touch emulation, blocked sensor feedback and synthetic orientation input. Emulation does not validate Android Brave hardware sensors or all Shields settings.

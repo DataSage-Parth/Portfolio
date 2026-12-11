@@ -683,6 +683,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       if(sail&&(e.target as Element|null)?.closest("a,button,summary,input,[data-sail-heading]"))return;
       const it=hit(p.x,p.y);
       if(it){
+        e.preventDefault();
         drag={it,ox:p.x-it.body.position.x,oy:p.y-it.body.position.y,sx:p.x,sy:p.y,t0:performance.now(),moved:0};
         captureTarget.setPointerCapture(e.pointerId);captured=e.pointerId;canvas.style.cursor="grabbing";if(home)home.style.cursor="grabbing";
       }

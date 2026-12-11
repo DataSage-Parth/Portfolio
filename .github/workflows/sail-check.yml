@@ -32,6 +32,15 @@ jobs:
           ln -s "$PWD/out" "$RUNNER_TEMP/sail-site/Portfolio"
           nohup python3 -m http.server 4173 --bind 127.0.0.1 --directory "$RUNNER_TEMP/sail-site" > /tmp/sail-server.log 2>&1 &
           for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/Portfolio/ >/dev/null && break; sleep 1; done
+      - name: Package interactive local preview
+        run: |
+          mkdir -p "$RUNNER_TEMP/portfolio-preview"
+          cp -a out "$RUNNER_TEMP/portfolio-preview/Portfolio"
+          printf '%s\n' 'Extract this ZIP, open a terminal in the extracted folder, run python -m http.server 8000, then visit http://localhost:8000/Portfolio/ in Brave or Chrome. No npm build required.' > "$RUNNER_TEMP/portfolio-preview/README.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-interactive-preview
+          path: ${{ runner.temp }}/portfolio-preview/
       - run: node scripts/test-sail-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -70,4 +79,37 @@ jobs:
         with:
           name: lighthouse-${{ matrix.variant }}
           path: sail-artifacts/lighthouse.json
+          if-no-files-found: ignore
+
+  brave:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: python3 -m pip install Pillow==11.3.0
+      - run: command -v pdftoppm >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+      - run: python3 scripts/generate-og.py && python3 scripts/generate-document-previews.py && npm run build
+      - name: Install official stable Brave browser
+        run: |
+          sudo curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
+          sudo curl -fsSLo /etc/apt/sources.list.d/brave-browser-release.sources https://brave-browser-apt-release.s3.brave.com/brave-browser.sources
+          sudo apt-get update
+          sudo apt-get install -y brave-browser
+          brave-browser --version
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - name: Serve static export
+        run: |
+          mkdir -p "$RUNNER_TEMP/brave-site"
+          ln -s "$PWD/out" "$RUNNER_TEMP/brave-site/Portfolio"
+          nohup python3 -m http.server 4173 --bind 127.0.0.1 --directory "$RUNNER_TEMP/brave-site" >/tmp/brave-server.log 2>&1 &
+          for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/Portfolio/ >/dev/null && break; sleep 1; done
+      - run: node scripts/test-sail-brave.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: brave-browser-screenshots
+          path: brave-artifacts/
           if-no-files-found: ignore
