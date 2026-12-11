@@ -274,10 +274,14 @@ body::before{display:none}header{background:rgba(19,23,25,.94)}
 }
 
 /* A stationary, weathered sign planted in the achievements seabed. */
-.medal-goal-sign{position:absolute;z-index:2;bottom:0;left:50%;transform:translateX(-50%) rotate(-1deg);width:min(340px,calc(100% - 44px));height:142px;pointer-events:none;filter:drop-shadow(0 4px 9px #071b1b70)}
+.medal-goal-sign{position:absolute;z-index:2;bottom:0;right:clamp(18px,6vw,110px);transform:rotate(-2deg);width:min(340px,calc(100% - 44px));height:142px;pointer-events:none;filter:drop-shadow(0 4px 9px #071b1b70)}
 .medal-goal-wood{position:absolute;inset:0;width:100%;height:100%;display:block}
 .medal-goal-inscription{position:absolute;inset:9% 10% 31%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;color:#fff0cf;text-shadow:0 1px 3px #17251f}
 .medal-goal-inscription span{font-size:10px;letter-spacing:.2em;font-weight:700;color:#e6d5ad}
 .medal-goal-inscription p{margin:0;color:inherit;font-size:19px;line-height:1.2;font-weight:700;letter-spacing:-.025em}
-@media(max-width:760px){.medal-goal-sign{width:min(265px,calc(100% - 36px));height:112px}.medal-goal-inscription{gap:3px}.medal-goal-inscription span{font-size:9px}.medal-goal-inscription p{font-size:15px}}
+@media(max-width:760px){.medal-goal-sign{right:14px;width:min(250px,calc(100% - 36px));height:112px}.medal-goal-inscription{gap:3px}.medal-goal-inscription span{font-size:9px}.medal-goal-inscription p{font-size:15px}}
 @media(max-height:650px) and (min-width:761px){.medal-goal-sign{width:280px;height:116px}.medal-goal-inscription p{font-size:16px}}
+
+/* Rooted kelp sways gently without moving the sign or obscuring its inscription. */
+.medal-sign-kelp{transform-box:view-box;animation:medal-kelp-sway 5s ease-in-out infinite alternate}.medal-sign-kelp-left{transform-origin:61px 141px}.medal-sign-kelp-right{transform-origin:279px 141px;animation-delay:-2.2s}@keyframes medal-kelp-sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){.medal-sign-kelp{animation:none}}
