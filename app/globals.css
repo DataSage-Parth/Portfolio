@@ -224,3 +224,11 @@ body::before{display:none}header{background:rgba(19,23,25,.94)}
 @media(max-width:760px){.harbor-heading .pageheading{padding-right:44px}.harbor-stage .scene.projects-free-sea{background:transparent}}
 @media(forced-colors:active){.harbor-heading.harbor-lit h1,.harbor-heading.harbor-lit p{background:none;color:CanvasText;-webkit-text-fill-color:CanvasText}.harbor-lighthouse{display:none}}
 @media print{.harbor-lighthouse{display:none}.harbor-heading.harbor-lit h1,.harbor-heading.harbor-lit p{background:none;color:#000;-webkit-text-fill-color:#000}}
+
+/* Distant harbor landmark: the tower is behind all water and boat geometry. */
+.harbor-lighthouse-distant{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}
+.harbor-stage .scene-harbor>.scene-canvas{z-index:1}
+.harbor-lighthouse{z-index:2}
+.harbor-heading{z-index:3}
+@media(forced-colors:active){.harbor-lighthouse-distant{display:none}}
+@media print{.harbor-lighthouse-distant{display:none}}

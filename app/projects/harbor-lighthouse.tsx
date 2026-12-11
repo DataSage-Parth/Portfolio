@@ -10,11 +10,12 @@ const turn=(from:number,to:number)=>Math.atan2(Math.sin(to-from),Math.cos(to-fro
 
 export default function HarborLighthouse(){
  const ref=useRef<HTMLCanvasElement>(null);
+ const distantRef=useRef<HTMLCanvasElement>(null);
  useEffect(()=>{
-  const canvas=ref.current,stage=canvas?.parentElement;
-  if(!canvas||!stage)return;
-  const ctx=canvas.getContext("2d");
-  if(!ctx)return;
+  const canvas=ref.current,distant=distantRef.current,stage=canvas?.parentElement;
+  if(!canvas||!distant||!stage)return;
+  const ctx=canvas.getContext("2d"),towerCtx=distant.getContext("2d");
+  if(!ctx||!towerCtx)return;
   const scene=stage.querySelector<HTMLElement>(".scene-harbor");
   const heading=stage.querySelector<HTMLElement>(".harbor-heading");
   if(!scene||!heading)return;
@@ -27,6 +28,7 @@ export default function HarborLighthouse(){
    initialized=false;width=r.width;height=r.height;sceneX=s.left-r.left;sceneY=s.top-r.top;sceneHeight=s.height;
    dpr=Math.min(window.devicePixelRatio||1,1.5);
    canvas.width=Math.max(1,Math.round(width*dpr));canvas.height=Math.max(1,Math.round(height*dpr));
+   distant.width=canvas.width;distant.height=canvas.height;
    words=Array.from(heading.querySelectorAll<HTMLElement>("h1,p")).map(el=>{
     const b=el.getBoundingClientRect();return {el,x:b.left-r.left,y:b.top-r.top};
    });
@@ -34,12 +36,12 @@ export default function HarborLighthouse(){
   const observer=new ResizeObserver(measure);observer.observe(stage);observer.observe(scene);observer.observe(heading);
   const visibility=new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting??true;last=0});
   visibility.observe(stage);measure();
-  const path=(points:number[][])=>{
+  const path=(ctx:CanvasRenderingContext2D,points:number[][])=>{
    ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
   };
   const beam=(x:number,y:number,a:number,spread:number,length:number)=>{
    // Nested, low-opacity light cones soften the beam edges.
-   for(const [scale,opacity] of [[1.7,.032],[1.25,.065],[1,.105],[.55,.085]]){
+   for(const [scale,opacity] of [[1.65,.012],[1.2,.027],[1,.055],[.55,.055]]){
     const half=spread*scale;
     const g=ctx.createRadialGradient(x,y,3,x,y,length);
     g.addColorStop(0,`rgba(255,237,180,${opacity*1.7})`);
@@ -49,16 +51,17 @@ export default function HarborLighthouse(){
    }
   };
   const lighthouse=(x:number,y:number,base:number,w:number)=>{
+   const ctx=towerCtx;
    const top=y+w*.34,bottom=Math.max(top+w*1.8,base);
    // Dark rocks meet the water, with a softly lit tapered stone tower.
-   ctx.save();
+   ctx.save();ctx.globalAlpha=.74;
    const rock=ctx.createLinearGradient(x,bottom-w*.4,x,bottom+w*.35);
-   rock.addColorStop(0,"#536263");rock.addColorStop(1,"#152326");
+   rock.addColorStop(0,"#39494a");rock.addColorStop(1,"#18272a");
    ctx.fillStyle=rock;
-   path([[x-w*.95,bottom+w*.16],[x-w*.8,bottom-w*.18],[x-w*.37,bottom-w*.28],[x+w*.12,bottom-w*.18],[x+w*.62,bottom-w*.27],[x+w*.92,bottom+w*.16]]);ctx.fill();
-   path([[x-w*.48,bottom],[x-w*.28,top],[x+w*.28,top],[x+w*.48,bottom]]);
+   path(ctx,[[x-w*.95,bottom+w*.16],[x-w*.8,bottom-w*.18],[x-w*.37,bottom-w*.28],[x+w*.12,bottom-w*.18],[x+w*.62,bottom-w*.27],[x+w*.92,bottom+w*.16]]);ctx.fill();
+   path(ctx,[[x-w*.48,bottom],[x-w*.28,top],[x+w*.28,top],[x+w*.48,bottom]]);
    const stone=ctx.createLinearGradient(x-w*.5,0,x+w*.5,0);
-   stone.addColorStop(0,"#899395");stone.addColorStop(.36,"#c3c9c4");stone.addColorStop(1,"#536163");
+   stone.addColorStop(0,"#677e7f");stone.addColorStop(.36,"#94a7a5");stone.addColorStop(1,"#4d6468");
    ctx.fillStyle=stone;ctx.fill();
    ctx.save();ctx.clip();
    ctx.fillStyle="#435456";
@@ -78,7 +81,7 @@ export default function HarborLighthouse(){
    ctx.fillStyle=glass;ctx.fillRect(x-w*.34,y-w*.19,w*.68,w*.39);
    ctx.fillStyle="#253337";
    for(const v of [-.23,0,.23])ctx.fillRect(x+w*v-w*.02,y-w*.21,w*.04,w*.44);
-   path([[x-w*.56,y-w*.24],[x,y-w*.65],[x+w*.56,y-w*.24]]);ctx.fill();
+   path(ctx,[[x-w*.56,y-w*.24],[x,y-w*.65],[x+w*.56,y-w*.24]]);ctx.fill();
    ctx.strokeStyle="#72817e";ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x,y-w*.65);ctx.lineTo(x,y-w*.77);ctx.stroke();
    const glow=ctx.createRadialGradient(x,y,1,x,y,w*.95);
    glow.addColorStop(0,"rgba(255,244,198,.95)");glow.addColorStop(.17,"rgba(255,225,144,.6)");glow.addColorStop(1,"rgba(255,235,175,0)");
@@ -97,24 +100,27 @@ export default function HarborLighthouse(){
    const target=selected?reader?.boatTargets?.().find(b=>b.slug===selected):undefined;
    previousSelected=selected;
    clock+=dt;
-   const mobile=width<760,towerW=clamp(width*(mobile ? .16 : .085),55,116);
-   const x=width-(mobile?Math.max(44,width*.12):Math.max(88,width*.10));
-   const y=Math.max(50,towerW*.78);
-   const base=sceneY+(reader?.level?.()??sceneHeight*.38)+8;
-   const idle=2.48+Math.sin(clock*.38)*.95;
+   const mobile=width<760,towerW=clamp(width*(mobile ? .095 : .052),30,72);
+   // A small island on the distant, undisturbed horizon; foreground waves
+   // and boats are rendered over it in their original water canvas.
+   const x=width-(mobile?Math.max(29,width*.09):Math.max(65,width*.08));
+   const base=sceneY+(reader?.level?.()??sceneHeight*.38)-Math.max(8,towerW*.17);
+   const y=base-clamp(towerW*2.85,86,195);
+   const idle=3.22+Math.sin(clock*.32)*1.22;
    const desired=target?Math.atan2(sceneY+target.y-y,sceneX+target.x-x):reduced?2.86:idle;
    if(!initialized||reduced){angle=desired;initialized=true}else angle+=turn(angle,desired)*(1-Math.exp(-dt*(target?9:2.6)));
-   const spread=target ? .16 : .23,length=Math.hypot(width,height)*1.12;
+   const spread=target ? .045 : .065,length=Math.hypot(width,height)*1.08;
    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+   towerCtx.setTransform(dpr,0,0,dpr,0,0);towerCtx.clearRect(0,0,width,height);
    lighthouse(x,y,base,towerW);
    beam(x,y,angle,spread,length);
    if(target){
     const bx=sceneX+target.x,by=sceneY+target.y;
     const strength=clamp(1-Math.abs(turn(angle,desired))/.4,0,1);
-    const radius=mobile?64:95;
+    const radius=mobile?30:49;
     const halo=ctx.createRadialGradient(bx,by,1,bx,by,radius);
-    halo.addColorStop(0,`rgba(255,245,210,${strength*.2})`);
-    halo.addColorStop(.35,`rgba(255,244,209,${strength*.095})`);
+    halo.addColorStop(0,`rgba(255,245,210,${strength*.12})`);
+    halo.addColorStop(.35,`rgba(255,244,209,${strength*.055})`);
     halo.addColorStop(1,"rgba(255,244,209,0)");
     ctx.fillStyle=halo;ctx.fillRect(bx-radius,by-radius,radius*2,radius*2);
    }
@@ -137,5 +143,5 @@ export default function HarborLighthouse(){
   raf=requestAnimationFrame(frame);
   return()=>{cancelAnimationFrame(raf);observer.disconnect();visibility.disconnect();window.removeEventListener("resize",onResize);preference.removeEventListener("change",reset);heading.classList.remove("harbor-lit")};
  },[]);
- return <canvas ref={ref} className="harbor-lighthouse" aria-hidden="true"/>;
+ return <><canvas ref={distantRef} className="harbor-lighthouse-distant" aria-hidden="true"/><canvas ref={ref} className="harbor-lighthouse" aria-hidden="true"/></>;
 }
