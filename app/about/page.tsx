@@ -5,13 +5,9 @@ import SharkWindow from "./shark-window";
 export const metadata={title:"About — My ocean",description:"Why water represents Parth Sharma, and the story behind his developer portfolio."};
 
 export default function Page(){
- return <article className="wrap ocean-story">
-   <div className="story-intro">
-     <p className="eyebrow">01 / Beneath the surface</p>
-     <h1>My world moves<br/><span>like water.</span></h1>
-     <p className="lead">I'm Parth Sharma. A beach person, a builder, and someone who believes that calmness and ambition can coexist.</p>
-   </div>
+ return <article className="about-ocean-page">
    <SharkWindow/>
+   <div className="wrap ocean-story about-story-below">
    <section className="story-chapter" id="why-water">
      <p className="eyebrow">02 / The meaning</p>
      <h2>Why an ocean?</h2>
@@ -38,5 +34,6 @@ export default function Page(){
      <p>I’m looking for software engineering, backend and full-stack internship opportunities where I can learn from real systems and contribute to meaningful products. I also enjoy sharing what I learn and building tools that help other students.</p>
      <div className="actions"><Link href="/projects" className="button">Explore my projects →</Link><Link href="/contact" className="button secondary">Let's connect</Link></div>
    </section>
+   </div>
  </article>
 }

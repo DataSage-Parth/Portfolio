@@ -232,3 +232,21 @@ body::before{display:none}header{background:rgba(19,23,25,.94)}
 .harbor-heading{z-index:3}
 @media(forced-colors:active){.harbor-lighthouse-distant{display:none}}
 @media print{.harbor-lighthouse-distant{display:none}}
+
+/* About hero: text and ocean share one viewport, just like the landing page. */
+.about-ocean-page .about-open-ocean{margin:0;width:100%;background:var(--bg)}
+.about-ocean-page .scene.about-free-sea{height:clamp(480px,calc(100svh - 64px),900px);min-height:0;background:radial-gradient(ellipse at 50% 0%,#24292b 0%,#15191b 58%,#101617 100%)}
+.about-ocean-page .about-hero-copy{position:absolute;z-index:2;top:clamp(22px,5vh,54px);left:0;right:0;max-width:1180px;width:100%;box-sizing:border-box;margin:0 auto;text-align:center;pointer-events:none}
+.about-ocean-page .about-hero-copy .eyebrow{margin:0 0 10px;font-size:11px;letter-spacing:.14em}
+.about-ocean-page .about-hero-copy h1{font-size:clamp(40px,6.4vw,76px);line-height:1.02;margin:0 0 16px;letter-spacing:-.055em}
+.about-ocean-page .about-hero-copy .lead{max-width:670px;margin:0 auto;font-size:clamp(16px,1.75vw,21px);line-height:1.5}
+.about-ocean-page .about-story-below{padding-top:clamp(30px,5vw,60px)}
+.about-ocean-page .free-shark-track{--shark-width:clamp(135px,17vw,230px);top:calc(var(--water-line,56%) + 18px)}
+@media(max-width:760px){
+ .about-ocean-page .scene.about-free-sea{height:clamp(440px,calc(100svh - 104px),720px)}
+ .about-ocean-page .about-hero-copy{top:24px;padding-inline:20px}
+ .about-ocean-page .about-hero-copy h1{font-size:clamp(34px,9.5vw,53px);margin-bottom:14px}
+ .about-ocean-page .about-hero-copy .lead{font-size:15px;line-height:1.45;max-width:380px}
+ .about-ocean-page .free-shark-track{--shark-width:clamp(120px,40vw,175px);top:calc(var(--water-line,56%) + 13px)}
+}
+@media(max-height:580px) and (min-width:761px){.about-ocean-page .about-hero-copy{top:18px}.about-ocean-page .about-hero-copy h1{font-size:48px}.about-ocean-page .about-hero-copy .lead{font-size:16px}}

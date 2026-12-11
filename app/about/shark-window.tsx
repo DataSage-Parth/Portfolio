@@ -1,12 +1,14 @@
-import Link from "next/link";
 import WaterScene from "../water";
 
 export default function SharkWindow(){
  return <>
    <div className="fullbleed open-ocean about-open-ocean">
      <WaterScene mode="case" className="about-free-sea">
-       <div className="shark-window-label"><span aria-hidden="true"/> THE OCEAN WITHIN <span className="shark-window-index">01 / IDENTITY</span></div>
-       <p className="open-sea-hint">Finding my own direction in a sea of possibilities.</p>
+   <div className="wrap story-intro about-hero-copy">
+     <p className="eyebrow">01 / Beneath the surface</p>
+     <h1>My world moves<br/><span>like water.</span></h1>
+     <p className="lead">I'm Parth Sharma. A beach person, a builder, and someone who believes that calmness and ambition can coexist.</p>
+   </div>
        <div className="free-shark-track" aria-hidden="true">
          <svg className="free-shark" viewBox="0 0 460 260" aria-hidden="true">
        <defs>
@@ -27,12 +29,5 @@ export default function SharkWindow(){
        </div>
      </WaterScene>
    </div>
-   <article className="shark-card independent-story-card">
-     <span className="eyebrow">About me / Finding my own current</span>
-     <h2>Parth Sharma.</h2>
-     <p>Developer. Student. Beach person.</p>
-     <p>Calm in the current, focused on what matters. The shark is my metaphor for moving through a crowded field with my own direction.</p>
-     <Link href="#why-water">Discover why water ↓</Link>
-   </article>
  </>
 }
