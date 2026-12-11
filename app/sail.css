@@ -117,3 +117,19 @@ body:has(:is(.sail-shell[data-ready=true],html[data-sail-enabled=true] .sail-she
 .sail-shell[data-water-ready=true][data-water-compact=false] .harbor-spotlight{display:inline-flex;cursor:pointer}
 .sail-projects .sail-boat-card{position:absolute!important;top:calc(var(--sail-nav) + 12px)!important;bottom:auto!important;right:20px!important;left:auto!important;width:min(350px,calc(100% - 40px));max-height:calc(var(--water-line,76%) - var(--sail-nav) - 170px);overflow:auto;z-index:12;background:#182526fa}
 @media(max-width:760px){.sail-projects .sail-boat-card{left:12px!important;right:12px!important;width:auto;max-height:calc(var(--water-line,76%) - var(--sail-nav) - 105px)}.sail-projects .sail-card .sail-actions{margin:8px 0 0}}
+
+/* Compact accessible manifest above the original sailboats; no card overlaps the sails. */
+.sail-projects .harbor-content [data-sail-heading]{font-size:clamp(38px,5.2vw,62px);margin:8px 0 10px}
+.sail-projects .harbor-content .sail-lead{font-size:clamp(15px,1.5vw,19px);line-height:1.4;margin:0 0 16px;max-width:100%}
+.harbor-index{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 24px}
+.harbor-entry{border-top:1px solid #b8e8df44;padding:7px 0 5px;min-width:0}
+.harbor-entry-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
+.harbor-entry h3{font-size:clamp(16px,1.7vw,22px);line-height:1.15;margin:0;overflow-wrap:anywhere}
+.harbor-entry h3 a{color:#e3f5f0}
+.harbor-entry .harbor-status{margin:2px 0 3px;font-size:11px;line-height:1.3;color:#b7d3cf}
+.harbor-entry .harbor-outcome{margin:0;font-size:13px;line-height:1.3;color:#e2eeeb}
+.harbor-entry .harbor-spotlight{display:none;border:1px solid #9bc7bf60;border-radius:50%;background:#172c2d;color:#ffe3a0;font:600 19px system-ui;width:38px;height:38px;flex:none;align-items:center;justify-content:center}
+.sail-shell[data-water-ready=true][data-water-compact=false] .sail-panel.sail-projects .sail-panel-scroll{height:calc(var(--water-line,76%) - clamp(95px,13vw,168px));padding-top:calc(var(--sail-nav) + 16px);padding-bottom:12px;scrollbar-width:thin;scrollbar-color:#9bc7bf80 transparent}
+.sail-shell[data-water-ready=true][data-water-compact=false] .harbor-entry .harbor-spotlight{display:inline-flex}
+.sail-projects .sail-boat-card{max-height:calc(var(--water-line,76%) - var(--sail-nav) - clamp(108px,13vw,180px))}
+@media(max-width:760px){.harbor-index{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}.harbor-entry h3{font-size:16px}.harbor-entry .harbor-status{font-size:10px}.harbor-entry .harbor-outcome{font-size:12px}.harbor-entry .harbor-spotlight{width:44px;height:44px}.sail-projects .harbor-content [data-sail-heading]{font-size:clamp(34px,9vw,48px)}.sail-projects .harbor-content .sail-lead{font-size:14px}.sail-projects .sail-boat-card{max-height:calc(var(--water-line,76%) - var(--sail-nav) - 108px)}}

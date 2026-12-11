@@ -523,7 +523,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
     const drawLighthouse=()=>{
       const scale=W<520?.72:1;
       const x=W-26*scale,y=level-88*scale;
-      const target=harborItems.find(i=>i.slug===selRef.current);
+      const target=sail?.active===1?harborItems.find(i=>i.slug===selRef.current):undefined;
       beamTarget=null;
       ctx.save();
       if(target){const tx=target.body.position.x,ty=target.body.position.y-target.sail*.45;
