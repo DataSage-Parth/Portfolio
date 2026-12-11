@@ -30,6 +30,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
   const wrap=useRef<HTMLDivElement>(null);
   const cv=useRef<HTMLCanvasElement>(null);
   const [sel,setSel]=useState<string|null>(null);
+  const [selectedPanel,setSelectedPanel]=useState(0);
   const [tiltStatus,setTiltStatus]=useState<"hidden"|"enable"|"waiting"|"on"|"off"|"unavailable"|"blocked">("hidden");
   const tiltAction=useRef<()=>void>(()=>{});
   const tiltReadout=useRef<HTMLSpanElement>(null);
@@ -51,6 +52,10 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
     const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const sailRoot=sail?wrapEl.parentElement:null;
     const home=sail?.home.current??null,track=sail?.track.current??null;
+    const harbor=track?.children[1] as HTMLElement|undefined;
+    const harborActive=()=>!!sail&&sail.active===1&&!compact;
+    const harborShift=()=>W-(sail?.offset??0);
+    const showHarbor=(paint:()=>void)=>{if(!sail||compact||Math.abs(harborShift())>=W)return;const shift=harborShift();ctx.save();ctx.beginPath();ctx.rect(Math.max(0,shift),0,W-Math.abs(shift),H);ctx.clip();ctx.translate(shift,0);paint();ctx.restore()};
     let homeVisible=true,compact=false;
     const offset=()=>sail&&!reduce?sail.offset*.5:0;
     const homeActive=()=>!sail||(homeVisible&&sail.active===0&&!compact);
@@ -63,6 +68,8 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
     const hero=mode==="hero",caseScene=mode==="case";
     const {Engine,Bodies,Body,Composite}=Matter;
     const engine=Engine.create({gravity:{x:0,y:1,scale:0.001}});
+    const harborEngine=Engine.create({gravity:{x:0,y:1,scale:0.001}});
+    let harborItems:Item[]=[];
 
     const lowPower=!!sail&&(navigator.maxTouchPoints>0||window.innerWidth<760||((navigator as Navigator & {deviceMemory?:number}).deviceMemory??8)<=4);
     const STEP=lowPower?9:6;
@@ -230,8 +237,20 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       });
       Composite.add(engine.world,[...walls,...items.map(i=>i.body)]);
     };
+    const buildHarbor=()=>{
+      if(!sail)return;
+      Composite.clear(harborEngine.world,false);
+      const old=new Map(harborItems.map(i=>[i.slug,i]));
+      const bw=clamp((W-28)/7.1,42,152);
+      harborItems=projects.map((p,i)=>{
+        const x=28+(i+.5)/projects.length*(W-48),y=level-bw*.05;
+        const body=Bodies.rectangle(x,y,bw,bw*.3,{restitution:.22,friction:.05,frictionAir:.02,label:p.slug,density:.001,chamfer:{radius:bw*.08}});
+        return {slug:p.slug,label:shortNames[p.slug]||p.name,body,w:bw,h:bw*.3,r:bw/2,sail:bw*.66,accent:accents[p.slug]||"#ffffff",img:old.get(p.slug)?.img??null,hover:0,prevFrac:0};
+      });
+      Composite.add(harborEngine.world,[Bodies.rectangle(-30,H/2,60,H*8,{isStatic:true}),Bodies.rectangle(W+30,H/2,60,H*8,{isStatic:true}),Bodies.rectangle(W/2,H+30,W*3,60,{isStatic:true}),...harborItems.map(i=>i.body)]);
+    };
     const loadLogos=()=>{
-      items.forEach(it=>{
+      [...items,...harborItems].forEach(it=>{
         if(it.img||!realLogos.includes(it.slug))return;
         const im=new Image();
         im.onload=()=>{it.img=im};
@@ -263,7 +282,8 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       }
       layoutTitle();
       buildWorld(first,previousW,previousH);
-      if(first)loadLogos();
+      buildHarbor();
+      loadLogos();
     };
 
     // ── physics step (fixed 60Hz)
@@ -312,18 +332,22 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
         for(let i=0;i<N-1;i++){vl[i+1]+=rd[i];hg[i+1]+=rd[i]}
       }
       // The home bodies stop updating when the home panel is offscreen.
-      if(homeActive()){
+      if(homeActive()||harborActive()){
+      const inHarbor=harborActive();
+      const fleet=inHarbor?harborItems:items,world=inHarbor?harborEngine:engine;
+      const isBuoy=hero&&!inHarbor;
+      world.gravity.x=gravityX*.85;
       if(drag){
         const b=drag.it.body;
         Body.setVelocity(b,{x:clamp((ptr.x-drag.ox-b.position.x)*.28,-38,38),y:clamp((ptr.y-drag.oy-b.position.y)*.28,-38,38)});
         Body.setAngularVelocity(b,b.angularVelocity*.8);
       }
       // buoyancy
-      for(const it of items){
+      for(const it of fleet){
         const b=it.body,x=b.position.x,y=b.position.y;
         const hh=it.h/2;
         let frac=0;
-        if(hero){frac=clamp((y+hh-surf(x))/it.h,0,1)}
+        if(isBuoy){frac=clamp((y+hh-surf(x))/it.h,0,1)}
         else{
           let s=0;
           for(let k=-2;k<=2;k++)s+=clamp((y+hh-surf(x+k*it.w*.22))/it.h,0,1);
@@ -331,9 +355,9 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
         }
         const dragged=drag&&drag.it===it;
         if(!dragged){
-          Body.applyForce(b,b.position,{x:0,y:-b.mass*.001*(hero?2.05:3.1)*frac});
+          Body.applyForce(b,b.position,{x:0,y:-b.mass*.001*(isBuoy?2.05:3.1)*frac});
           const a=Math.atan2(Math.sin(b.angle),Math.cos(b.angle));
-          if(hero)Body.setAngularVelocity(b,b.angularVelocity*.97);
+          if(isBuoy)Body.setAngularVelocity(b,b.angularVelocity*.97);
           else{
             const slope=clamp(Math.atan2(surf(x+16)-surf(x-16),32),-.5,.5);
             const target=frac>.04?slope*.9:0;
@@ -357,8 +381,8 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
         }
         it.prevFrac=frac;
       }
-      Engine.update(engine,1000/60);
-      if(sail)for(const it of items){const b=it.body,r=it.r;const x=clamp(b.position.x,r,W-r),y=clamp(b.position.y,r,H-r);if(x!==b.position.x||y!==b.position.y){const vx=x!==b.position.x?0:b.velocity.x,vy=y!==b.position.y?0:b.velocity.y;Body.setPosition(b,{x,y});Body.setVelocity(b,{x:vx,y:vy})}}
+      Engine.update(world,1000/60);
+      if(sail)for(const it of fleet){const b=it.body,r=it.r;const x=clamp(b.position.x,r,W-r),y=clamp(b.position.y,inHarbor?Math.max(it.sail+it.h,level-180):r,H-r);if(x!==b.position.x||y!==b.position.y){const vx=x!==b.position.x?0:b.velocity.x,vy=y!==b.position.y?0:b.velocity.y;Body.setPosition(b,{x,y});Body.setVelocity(b,{x:vx,y:vy})}}
       }
       // particles
       for(let i=parts.length-1;i>=0;i--){
@@ -493,6 +517,27 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       ctx.fillText(it.label,0,-h*.22);
     };
 
+    const drawLighthouse=()=>{
+      const scale=W<520?.72:1;
+      const x=W-26*scale,y=level-88*scale;
+      const target=harborItems.find(i=>i.slug===selRef.current);
+      ctx.save();
+      if(target){const tx=target.body.position.x,ty=target.body.position.y-target.sail*.45;
+        const dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy)||1,spread=Math.min(28,len*.12);
+        const px=-dy/len*spread,py=dx/len*spread;
+        const beam=ctx.createLinearGradient(x,y,tx,ty);beam.addColorStop(0,"rgba(255,234,170,.36)");beam.addColorStop(1,"rgba(255,234,170,.10)");
+        ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx+px,ty+py);ctx.lineTo(tx-px,ty-py);ctx.closePath();ctx.fill();
+        ctx.strokeStyle="rgba(255,240,187,.58)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();
+      }
+      ctx.translate(x,y);ctx.scale(scale,scale);
+      ctx.fillStyle="#53666a";ctx.beginPath();ctx.moveTo(-22,88);ctx.lineTo(-14,72);ctx.lineTo(12,71);ctx.lineTo(25,88);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#e4ece8";ctx.beginPath();ctx.moveTo(-10,10);ctx.lineTo(10,10);ctx.lineTo(15,76);ctx.lineTo(-15,76);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#597c78";ctx.fillRect(-12,33,24,12);ctx.fillRect(-14,60,28,12);
+      ctx.fillStyle="#243638";ctx.fillRect(-3,56,6,20);ctx.fillRect(-15,9,30,5);
+      ctx.fillStyle="#ffe3a0";ctx.fillRect(-9,-8,18,17);ctx.strokeStyle="#465a5b";ctx.lineWidth=2;ctx.strokeRect(-9,-8,18,17);ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(0,9);ctx.stroke();
+      ctx.fillStyle="#aebebb";ctx.beginPath();ctx.moveTo(-15,-9);ctx.lineTo(0,-21);ctx.lineTo(15,-9);ctx.closePath();ctx.fill();
+      ctx.restore();
+    };
     const drawBuoy=(it:Item)=>{
       const r=it.r;
       ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=lowPower?0:14;ctx.shadowOffsetY=4;
@@ -613,6 +658,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
         ctx.restore();
       }});
 
+      showHarbor(()=>{drawLighthouse();for(const it of harborItems){const b=it.body;ctx.save();ctx.translate(b.position.x,b.position.y);ctx.rotate(b.angle);drawBoat(it);ctx.restore()}});
       // front water
       const fg=ctx.createLinearGradient(0,level-20,0,H);
       fg.addColorStop(0,"rgba(105,200,190,.28)");fg.addColorStop(.35,"rgba(23,90,92,.30)");fg.addColorStop(1,"rgba(5,25,29,.40)");
@@ -646,6 +692,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
         }
       }
       });
+      showHarbor(()=>{const it=harborItems.find(i=>i.slug===selRef.current);if(it){ctx.save();ctx.strokeStyle="#ffe3a0";ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.ellipse(it.body.position.x,it.body.position.y-it.sail*.35,it.w*.65,it.sail*.72,0,0,Math.PI*2);ctx.stroke();ctx.restore()}});
       // droplets
       ctx.fillStyle="rgba(255,255,255,.85)";
       for(const p of parts){ctx.globalAlpha=Math.min(1,p.life/40);ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}
@@ -654,9 +701,10 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
 
     // ── input
     const hit=(px:number,py:number):Item|null=>{
-      for(let i=items.length-1;i>=0;i--){
-        const it=items[i],b=it.body,dx=px-b.position.x,dy=py-b.position.y;
-        if(hero){if(dx*dx+dy*dy<=(it.r*1.12)**2)return it}
+      const fleet=harborActive()?harborItems:items;
+      for(let i=fleet.length-1;i>=0;i--){
+        const it=fleet[i],b=it.body,dx=px-b.position.x,dy=py-b.position.y;
+        if(hero&&!harborActive()){if(dx*dx+dy*dy<=(it.r*1.12)**2)return it}
         else{
           const c=Math.cos(-b.angle),s=Math.sin(-b.angle),lx=dx*c-dy*s,ly=dx*s+dy*c;
           if(Math.abs(lx)<=it.w/2+6&&ly>=-(it.h/2+it.sail+10)&&ly<=it.h/2+6)return it;
@@ -665,9 +713,9 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       return null;
     };
     const rel=(e:PointerEvent)=>{const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
-    const pointerHome=()=>!sail||homeActive()&&sail.offset<2;
+    const pointerHome=()=>!sail||(homeActive()&&sail.offset<2)||(harborActive()&&Math.abs(harborShift())<2);
     let captured:number|null=null;
-    const captureTarget=home??canvas;
+    let captureTarget:HTMLElement=home??canvas;
     const clearDrag=()=>{drag=null;hover=null;ptr.active=false;if(captured!==null){const id=captured;captured=null;try{captureTarget.releasePointerCapture(id)}catch{}}canvas.style.cursor="default";if(home)home.style.cursor=""};
     const onMove=(e:PointerEvent)=>{
       const p=rel(e);
@@ -685,13 +733,14 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       if(it){
         e.preventDefault();
         drag={it,ox:p.x-it.body.position.x,oy:p.y-it.body.position.y,sx:p.x,sy:p.y,t0:performance.now(),moved:0};
+        captureTarget=(harborActive()?harbor:home)??canvas;
         captureTarget.setPointerCapture(e.pointerId);captured=e.pointerId;canvas.style.cursor="grabbing";if(home)home.style.cursor="grabbing";
       }
     };
     const onUp=(e:PointerEvent)=>{
       if(drag){
         const d=drag;drag=null;
-        if(d.moved<9&&performance.now()-d.t0<600)setSel(prev=>prev===d.it.slug?null:d.it.slug);
+        if(d.moved<9&&performance.now()-d.t0<600){setSelectedPanel(harborActive()?1:0);setSel(prev=>prev===d.it.slug?null:d.it.slug)}
         try{captureTarget.releasePointerCapture(e.pointerId)}catch{}captured=null;
       }
       if(e.pointerType==="touch")ptr.active=false;
@@ -702,6 +751,8 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
     const waveDown=(e:PointerEvent)=>{const p=rel(e);ptr.x=p.x;ptr.y=p.y;ptr.active=true;ptr.touch=e.pointerType==="touch"};
     const waveUp=()=>{if(ptr.touch)ptr.active=false};
     const onCancel=()=>clearDrag();
+    const selectHarbor=(e:MouseEvent)=>{const button=(e.target as Element|null)?.closest<HTMLElement>("[data-harbor-select]");if(button&&harborActive()){setSelectedPanel(1);setSel(button.dataset.harborSelect??null)}};
+    if(harbor){harbor.addEventListener("pointermove",moveHome);harbor.addEventListener("pointerdown",onDown);harbor.addEventListener("pointerup",onUp);harbor.addEventListener("pointercancel",onCancel);harbor.addEventListener("lostpointercapture",onCancel);harbor.addEventListener("click",selectHarbor)}
     if(sail&&home){
       input.addEventListener("pointerdown",waveDown);input.addEventListener("pointerup",waveUp);
       home.addEventListener("pointermove",moveHome);home.addEventListener("pointerdown",onDown);home.addEventListener("pointerup",onUp);home.addEventListener("pointercancel",onCancel);home.addEventListener("lostpointercapture",onCancel);
@@ -712,12 +763,13 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
     ro.observe(wrapEl);
     const io=new IntersectionObserver(es=>{visible=es[0]?.isIntersecting??true;if(!visible){cancelAnimationFrame(raf);raf=0;clearDrag()}else if(!document.hidden&&!raf){last=performance.now();raf=requestAnimationFrame(loop)}});
     io.observe(wrapEl);
-    const homeObserver=home?new IntersectionObserver(es=>{homeVisible=(es[0]?.intersectionRatio??0)>=.5;if(!homeVisible){clearDrag();setSel(null)}},{root:track,threshold:.5}):null;
+    const homeObserver=home?new IntersectionObserver(es=>{homeVisible=(es[0]?.intersectionRatio??0)>=.5;if(!homeVisible&&sail?.active!==1){clearDrag();setSel(null)}},{root:track,threshold:.5}):null;
     if(home)homeObserver?.observe(home);
+    let lastActive=sail?.active??0;
     resize();
 
     // test hook (harmless in production): lets automated checks read scene state
-    (wrapEl as unknown as {__scene?:unknown}).__scene={items:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,frac:i.prevFrac})),level:()=>level,motion:()=>({gravityX,phoneTilt,motionSource,hasOrientation,windowX,windowY,left:surf(0),right:surf(W-1)}),title:()=>({w:T.w,h:T.h,size:T.size,lh:T.lh,cy:T.cy,lines:T.lines,cw:T.texture.width,ch:T.texture.height,png:T.texture.toDataURL()}),peak:()=>{let m=0;for(let i=0;i<N;i++)m=Math.min(m,hg[i]);return m}};
+    (wrapEl as unknown as {__scene?:unknown}).__scene={items:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,frac:i.prevFrac})),harbor:()=>({selected:selRef.current,ships:harborItems.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,sail:i.sail})),beam:harborItems.find(i=>i.slug===selRef.current)?.slug??null}),level:()=>level,motion:()=>({gravityX,phoneTilt,motionSource,hasOrientation,windowX,windowY,left:surf(0),right:surf(W-1)}),title:()=>({w:T.w,h:T.h,size:T.size,lh:T.lh,cy:T.cy,lines:T.lines,cw:T.texture.width,ch:T.texture.height,png:T.texture.toDataURL()}),peak:()=>{let m=0;for(let i=0;i<N;i++)m=Math.min(m,hg[i]);return m}};
 
     let lastPaint=0;
     const loop=(now:number)=>{
@@ -738,7 +790,8 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       acc+=reduce?0:dt;let n=0;
       while(acc>=16.667&&n<3){stepPhysics();acc-=16.667;n++}
       if(acc>50)acc=0;
-      if(sail&&!homeActive()&&drag)clearDrag();
+      if(sail&&lastActive!==sail.active){lastActive=sail.active;clearDrag();setSel(null)}
+      if(sail&&!homeActive()&&!harborActive()&&drag)clearDrag();
       if(lowPower&&!reduce&&lastPaint&&now-lastPaint<31)return;
       draw();lastPaint=now;
       if(sailRoot&&sailRoot.dataset.waterReady!=="true")sailRoot.dataset.waterReady="true";
@@ -750,11 +803,12 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
 
     return()=>{
       disposed=true;stopTilt();tiltAction.current=()=>{};document.removeEventListener("visibilitychange",onVisibility);cancelAnimationFrame(raf);ro.disconnect();io.disconnect();
+      if(harbor){harbor.removeEventListener("pointermove",moveHome);harbor.removeEventListener("pointerdown",onDown);harbor.removeEventListener("pointerup",onUp);harbor.removeEventListener("pointercancel",onCancel);harbor.removeEventListener("lostpointercapture",onCancel);harbor.removeEventListener("click",selectHarbor)}
       homeObserver?.disconnect();clearDrag();track?.removeEventListener("scroll",redrawStatic);
       input.removeEventListener("pointermove",onMove);input.removeEventListener("pointercancel",onCancel);input.removeEventListener("pointerleave",onLeave);
       if(sail&&home){input.removeEventListener("pointerdown",waveDown);input.removeEventListener("pointerup",waveUp);home.removeEventListener("pointermove",moveHome);home.removeEventListener("pointerdown",onDown);home.removeEventListener("pointerup",onUp);home.removeEventListener("pointercancel",onCancel);home.removeEventListener("lostpointercapture",onCancel)}else{canvas.removeEventListener("pointerdown",onDown);canvas.removeEventListener("pointerup",onUp)}
       if(sailRoot){delete sailRoot.dataset.waterReady;delete sailRoot.dataset.waterCompact}
-      Composite.clear(engine.world,false);Engine.clear(engine);
+      Composite.clear(engine.world,false);Engine.clear(engine);Composite.clear(harborEngine.world,false);Engine.clear(harborEngine);
     };
   },[mode,title,sail]);
 
@@ -777,7 +831,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
           {selected.live&&<a className="button secondary" href={selected.live} target="_blank" rel="noopener noreferrer">{selected.slug==="aftercompile"?"PyPI":"Live"} ↗</a>}
           <a className="button secondary" href={selected.repo} target="_blank" rel="noopener noreferrer">Source ↗</a>
         </div>
-      </aside>;return sail?sail.home.current?createPortal(card,sail.home.current):null:card})()}
+      </aside>;const panel=selectedPanel===1?sail?.track.current?.children[1]:sail?.home.current;return sail?panel?createPortal(card,panel):null:card})()}
     </div>
   );
 }

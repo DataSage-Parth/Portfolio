@@ -109,3 +109,11 @@ body:has(:is(.sail-shell[data-ready=true],html[data-sail-enabled=true] .sail-she
 
 /* Drag the floating objects without selecting the surrounding hero text. */
 .sail-home-drag{user-select:none;-webkit-user-select:none}
+
+/* The harbor uses the shared canvas, with a separate fleet scoped to Projects. */
+.sail-harbor-drag,.harbor-spotlight{display:none}
+.sail-shell[data-water-ready=true][data-water-compact=false] .sail-projects .sail-panel-scroll{height:calc(var(--water-line,76%) - clamp(95px,13vw,168px));padding-bottom:14px}
+.sail-shell[data-water-ready=true][data-water-compact=false] .sail-harbor-drag{display:block;position:absolute;top:calc(var(--water-line,76%) - clamp(95px,13vw,168px));left:16px;right:0;bottom:var(--sail-controls);touch-action:none;user-select:none;-webkit-user-select:none;z-index:1}
+.sail-shell[data-water-ready=true][data-water-compact=false] .harbor-spotlight{display:inline-flex;cursor:pointer}
+.sail-projects .sail-boat-card{position:absolute!important;top:calc(var(--sail-nav) + 12px)!important;bottom:auto!important;right:20px!important;left:auto!important;width:min(350px,calc(100% - 40px));max-height:calc(var(--water-line,76%) - var(--sail-nav) - 170px);overflow:auto;z-index:12;background:#182526fa}
+@media(max-width:760px){.sail-projects .sail-boat-card{left:12px!important;right:12px!important;width:auto;max-height:calc(var(--water-line,76%) - var(--sail-nav) - 105px)}.sail-projects .sail-card .sail-actions{margin:8px 0 0}}

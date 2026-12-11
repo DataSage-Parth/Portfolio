@@ -85,7 +85,7 @@ export default function SailShell({panels,decorations}:{panels:ReactNode[];decor
  return <div className="sail-shell" data-ready={ready?"true":undefined}>
   {ready&&<WaterScene mode="hero" title="Parth Sharma" className="sail-water" sail={motion}/>}
   <div ref={track} className="sail-track" aria-label="Portfolio sections">
-   {stops.map((s,i)=><section ref={i===0?home:undefined} key={s} id={s} className={"sail-panel sail-"+s} aria-label={stopNames[i]} inert={ready&&active!==i}><div className="sail-panel-scroll" tabIndex={0} aria-label={stopNames[i]+" content"}>{panels[i]}</div>{decorations?.[s]&&<div className="sail-decoration">{decorations[s]}</div>}{i===0&&<div ref={drag} className="sail-home-drag" aria-hidden="true"/>}</section>)}
+   {stops.map((s,i)=><section ref={i===0?home:undefined} key={s} id={s} className={"sail-panel sail-"+s} aria-label={stopNames[i]} inert={ready&&active!==i}><div className="sail-panel-scroll" tabIndex={0} aria-label={stopNames[i]+" content"}>{panels[i]}</div>{decorations?.[s]&&<div className="sail-decoration">{decorations[s]}</div>}{i===0&&<div ref={drag} className="sail-home-drag" aria-hidden="true"/>}{i===1&&<div className="sail-harbor-drag" aria-hidden="true"/>}</section>)}
   </div>
   {ready&&<div className="sail-controls" aria-label="Sail navigation">
    <button type="button" className="sail-arrow" onClick={()=>go.current(active-1)} disabled={active===0} aria-label="Previous section">←</button>
