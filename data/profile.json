@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-09",
+  "updatedAt": "2026-12-11",
   "profile": {
     "name": "Parth Sharma",
     "education": "BS in Data Science and Applications, IIT Madras",
@@ -28,10 +28,10 @@
     {
       "slug": "aftercompile",
       "name": "Aftercompile",
-      "outcome": "Published on PyPI with 194 audit rule IDs.",
+      "outcome": "Published on PyPI; tested successfully on 50+ apps and websites (owner-reported).",
       "category": "Open source · Developer tooling",
       "description": "A local-first audit toolkit for AI-built applications. Scans directories and ZIP archives without executing or uploading source code.",
-      "details": "The Python CLI produces evidence-based audit reports in HTML, PDF, JSON and Markdown, with remediation prompts and regression comparison. Its catalogue includes 194 rule IDs; coverage varies by project. Public alpha, not a security certification.",
+      "details": "The Python CLI produces evidence-based audit reports in HTML, PDF, JSON and Markdown, with remediation prompts and regression comparison. Its catalogue includes 194 rule IDs; coverage varies by project. Public alpha, not a security certification. The author reports successful testing across 50+ apps and websites; this is not an independently verified accuracy benchmark.",
       "stack": [
         "Python",
         "CLI",
@@ -44,11 +44,18 @@
           "label": "Rule IDs",
           "value": "194",
           "status": "Repository documented"
+        },
+        {
+          "label": "Apps and websites tested",
+          "value": "50+",
+          "status": "Owner-reported testing",
+          "period": "As of Dec 11, 2026"
         }
       ],
       "repositoryCreated": "2026-11-29",
       "role": "Developer — CLI, static analysis and audit reporting",
-      "collaboration": null
+      "collaboration": "Solo",
+      "deploymentStatus": "Published on PyPI · Public alpha"
     },
     {
       "slug": "wayfinder",
@@ -56,7 +63,7 @@
       "outcome": "Automates reminders, monthly reports and CSV exports.",
       "category": "Full-stack · Trek management",
       "description": "Role-based trekking platform with Vue 3 dashboards, Flask REST APIs and booking validation.",
-      "details": "JWT authorization with database role checks, duplicate booking and capacity validation, Redis caching with invalidation and fallback, Celery and Celery Beat for reminders, monthly reports and asynchronous CSV exports.",
+      "details": "JWT authorization with database role checks, duplicate booking and capacity validation, Redis caching with invalidation and fallback, Celery and Celery Beat for reminders, monthly reports and asynchronous CSV exports. Not yet deployed to production; production usage metrics are not available.",
       "stack": [
         "Python",
         "Flask",
@@ -71,15 +78,16 @@
       "metrics": [],
       "repositoryCreated": "2026-12-09",
       "role": "Developer — booking workflows, REST endpoints and background jobs",
-      "collaboration": null
+      "collaboration": "Solo",
+      "deploymentStatus": "Not yet in production"
     },
     {
       "slug": "vivavault",
       "name": "VivaVault",
-      "outcome": "Reached 11K+ reported visitors in 30 days.",
+      "outcome": "Reached 12,115 visitors and 33,124 page views in 30 days.",
       "category": "EdTech · Community platform",
       "description": "A student-driven knowledge base for viva preparation, with searchable questions and community contributions.",
-      "details": "Students browse real reported viva experiences by subject, level and proctor, contribute advice and discover frequently asked topics. Reported 11,000+ visitors in a 30-day period during Nov–Dec 2026.",
+      "details": "Students browse real reported viva experiences by subject, level and proctor, contribute advice and discover frequently asked topics. Production Vercel Analytics shows 12,115 visitors, 33,124 page views and a 45% bounce rate for the last 30 days as of December 11, 2026.",
       "stack": [
         "Next.js",
         "TypeScript",
@@ -90,17 +98,30 @@
       "live": "https://vivavault.vercel.app/",
       "metrics": [
         {
-          "label": "VivaVault visitors / 30 days",
-          "value": "11K+",
-          "period": "Nov–Dec 2026",
-          "status": "Owner-reported",
+          "label": "Visitors / 30 days",
+          "value": "12,115",
+          "period": "Last 30 days as of Dec 11, 2026",
+          "status": "Owner-provided Vercel Analytics screenshot",
           "source": "https://vivavault.vercel.app/",
-          "note": "[FILL: analytics evidence]"
+          "note": "Production analytics snapshot, not a live counter."
+        },
+        {
+          "label": "Page views / 30 days",
+          "value": "33,124",
+          "period": "Last 30 days as of Dec 11, 2026",
+          "status": "Owner-provided Vercel Analytics screenshot"
+        },
+        {
+          "label": "Bounce rate",
+          "value": "45%",
+          "period": "Last 30 days as of Dec 11, 2026",
+          "status": "Owner-provided Vercel Analytics screenshot"
         }
       ],
       "repositoryCreated": "2026-03-25",
       "role": "Developer — student knowledge base and community contributions",
-      "collaboration": null
+      "collaboration": "Solo",
+      "deploymentStatus": "Live in production"
     },
     {
       "slug": "careerdock",
@@ -108,7 +129,7 @@
       "outcome": "Earned an S grade at IIT Madras.",
       "category": "Full-stack · Recruitment",
       "description": "Campus recruitment portal with separate administrator, company and student workflows.",
-      "details": "Earned an S grade in Modern Application Development I at IIT Madras. Supports placement drive approvals, applications, candidate shortlisting, placement records and role-based access control.",
+      "details": "Earned an S grade in Modern Application Development I at IIT Madras. Supports placement drive approvals, applications, candidate shortlisting, placement records and role-based access control. Not yet deployed to production; production usage metrics are not available.",
       "stack": [
         "Flask",
         "SQLAlchemy",
@@ -126,7 +147,8 @@
       ],
       "repositoryCreated": "2026-05-14",
       "role": "Developer — recruitment workflows and role-based access",
-      "collaboration": null
+      "collaboration": "Solo",
+      "deploymentStatus": "Not yet in production"
     },
     {
       "slug": "cynthia-gauntlet",
@@ -151,7 +173,8 @@
       ],
       "repositoryCreated": "2026-11-26",
       "role": "Developer — battle policy and team optimization",
-      "collaboration": null
+      "collaboration": "Solo",
+      "deploymentStatus": "Hackathon project · Runner-up"
     },
     {
       "slug": "emp",
@@ -159,7 +182,7 @@
       "outcome": "Supports exam scheduling, seat allocation and results.",
       "category": "Full-stack · Education",
       "description": "An academic examination workflow application for scheduling, seat allocation and results.",
-      "details": "The repository documents a Flask application with relational data models and administrator and student workflows.",
+      "details": "The repository documents a Flask application with relational data models and administrator and student workflows. Not yet deployed to production; production usage metrics are not available.",
       "stack": [
         "Python",
         "Flask",
@@ -171,7 +194,8 @@
       "metrics": [],
       "repositoryCreated": "2026-09-20",
       "role": "Developer — exam scheduling, seat allocation and results",
-      "collaboration": null
+      "collaboration": "Solo",
+      "deploymentStatus": "Not yet in production"
     }
   ],
   "achievements": [
@@ -203,11 +227,11 @@
   "stats": [
     {
       "label": "VivaVault visitors / 30 days",
-      "value": "11K+",
-      "period": "Nov–Dec 2026",
-      "status": "Owner-reported",
+      "value": "12,115",
+      "period": "Last 30 days as of Dec 11, 2026",
+      "status": "Owner-provided Vercel Analytics screenshot",
       "source": "https://vivavault.vercel.app/",
-      "note": "[FILL: analytics evidence]"
+      "note": "Production analytics snapshot, not a live counter."
     },
     {
       "label": "YouTube views",

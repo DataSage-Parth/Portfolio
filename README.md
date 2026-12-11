@@ -29,6 +29,8 @@ The separate feature-branch verification workflow does not publish to GitHub Pag
 
 ## Owner follow-ups
 
-- Confirm actual development dates and solo/team roles for each project; displayed dates are GitHub repository creation dates, not project start dates.
-- Add measured usage for Wayfinder and EMP; no invented metrics are shown.
-- Optionally provide Aftercompile downloads/stars, CareerDock applications/placements, VivaVault analytics evidence and the pending hackathon certificate.
+- All six projects are owner-confirmed solo projects. Project dates use GitHub repository creation dates by owner preference.
+- Wayfinder, EMP and CareerDock are not yet in production. Production usage metrics are not applicable until deployed.
+- Aftercompile: owner-reported successful tests on 50+ apps and websites; optional follow-up: publish reproducible test cases and adoption metrics.
+- VivaVault: owner-provided Vercel Analytics screenshot, last 30 days as of Dec 11, 2026: 12,115 visitors, 33,124 page views, 45% bounce rate. The private dashboard screenshot is not published.
+- Pending: hackathon certificate.

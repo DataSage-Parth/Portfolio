@@ -1,12 +1,13 @@
 import LegacySailRedirect from "../legacy-sail-redirect";
 import {pageMetadata} from "../seo";
 import WaterScene from "../water";
+import {vivaMetrics} from "../data";
 
 export const metadata=pageMetadata("Community","Datapocalypse and VivaVault: educational content and student-driven technical learning platforms.","community/");
 
 const channels=[
  {name:"Datapocalypse",kind:"youtube",category:"Educational YouTube channel",description:"Programming, viva preparation and technical concepts, shared to make learning a little easier for other students.",url:"https://www.youtube.com/@Datapocalypse-01",action:"Explore the channel",metrics:[{value:"1,364",label:"Subscribers"},{value:"100K+",label:"Views"}]},
- {name:"VivaVault",kind:"vault",category:"Community learning platform",description:"A community-driven viva preparation platform where students can learn from shared experiences.",url:"https://vivavault.vercel.app/",action:"Visit VivaVault",metrics:[{value:"11K+",label:"Visitors in 30 days"}]}
+ {name:"VivaVault",kind:"vault",category:"Community learning platform",description:"A community-driven viva preparation platform where students can learn from shared experiences.",url:"https://vivavault.vercel.app/",action:"Visit VivaVault",metrics:vivaMetrics.map(m=>({value:m.value,label:m.label}))}
 ];
 
 function CommunityMark({kind}:{kind:string}){
@@ -49,7 +50,7 @@ export default function Page(){
      <a className="button secondary" href={c.url} target="_blank" rel="noopener noreferrer">{c.action} ↗</a>
     </article>)}
    </div>
-   <p className="community-footnote">Owner-reported statistics as of December 2026.</p>
+   <p className="community-footnote">VivaVault: owner-provided production Vercel Analytics screenshot, last 30 days as of December 11, 2026. YouTube: owner-reported figures as of December 2026.</p>
   </section>
  </article>
 }

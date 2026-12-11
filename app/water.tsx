@@ -766,6 +766,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       {selected&&(()=>{const card=<aside className={"boat-card"+(sail?" sail-boat-card":"")} role="dialog" aria-label={selected.name}>
         <button className="boat-close" onClick={()=>setSel(null)} aria-label="Close project card">×</button>
         <p className="eyebrow">{selected.category}</p>
+        <p>{selected.collaboration} project · {selected.deploymentStatus}</p>
         <h3>{selected.name}</h3>
         <p className="outcome">{selected.outcome}</p>
         <p>{selected.description}</p>
