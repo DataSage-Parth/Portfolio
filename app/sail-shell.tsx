@@ -14,7 +14,7 @@ export default function SailShell({panels,decorations}:{panels:ReactNode[];decor
   const el=track.current;if(!el)return;
   try{if(!document.createElement("canvas").getContext("2d")){delete document.documentElement.dataset.sailEnabled;return}}catch{delete document.documentElement.dataset.sailEnabled;return}
   const media=window.matchMedia("(prefers-reduced-motion: reduce)");
-  let settle=0,frame=0,focusFrame=0,requested:number|null=null,focusAfter=false,resizeWidth=0,wheelTime=0,initialized=false;
+  let settle=0,frame=0,focusFrame=0,requested:number|null=null,focusAfter=false,resizeWidth=0,wheelTime=0,initialized=false,requestedAt=0;
   const initialIndex=hashIndex(location.hash);
   const panels=Array.from(el.children) as HTMLElement[];
   const url=(i:number)=>location.pathname+location.search+(i===0?"#home":"#"+stops[i]);
@@ -26,7 +26,7 @@ export default function SailShell({panels,decorations}:{panels:ReactNode[];decor
   };
   const move=(i:number,focus=false,push=true,instant=false)=>{
    i=Math.max(0,Math.min(stops.length-1,i));
-   requested=i;focusAfter=focus;
+   requested=i;requestedAt=performance.now();focusAfter=focus;cancelAnimationFrame(focusFrame);
    if(push)setHash(i,true);
    el.scrollTo({left:panels[i].offsetLeft,behavior:instant||media.matches?"auto":"smooth"});
    if(Math.abs(el.scrollLeft-panels[i].offsetLeft)<2)finish();
@@ -34,8 +34,9 @@ export default function SailShell({panels,decorations}:{panels:ReactNode[];decor
   const finish=()=>{
    clearTimeout(settle);
    const i=panelIndex(el.scrollLeft,el.clientWidth);
+   if(requested!==null&&Math.abs(el.scrollLeft-panels[requested].offsetLeft)>4&&performance.now()-requestedAt<1600){settle=window.setTimeout(finish,100);return}
    motion.offset=el.scrollLeft;announce(i);setHash(i,false);
-   if(focusAfter&&requested===i){cancelAnimationFrame(focusFrame);focusFrame=requestAnimationFrame(()=>panels[i].querySelector<HTMLElement>("[data-sail-heading]")?.focus({preventScroll:true}))}
+   if(focusAfter&&requested===i){cancelAnimationFrame(focusFrame);let attempts=0;const focusHeading=()=>{if(motion.active!==i)return;const heading=panels[i].querySelector<HTMLElement>("[data-sail-heading]");if(heading&&!panels[i].inert)heading.focus({preventScroll:true});if(document.activeElement!==heading&&++attempts<24)focusFrame=requestAnimationFrame(focusHeading)};focusFrame=requestAnimationFrame(focusHeading)}
    requested=null;focusAfter=false;
   };
   go.current=(i,focus=true)=>move(i,focus);

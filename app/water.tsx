@@ -70,6 +70,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
     const engine=Engine.create({gravity:{x:0,y:1,scale:0.001}});
     const harborEngine=Engine.create({gravity:{x:0,y:1,scale:0.001}});
     let harborItems:Item[]=[];
+    let harborSize="",beamTarget:{slug:string;x:number;y:number}|null=null;
 
     const lowPower=!!sail&&(navigator.maxTouchPoints>0||window.innerWidth<760||((navigator as Navigator & {deviceMemory?:number}).deviceMemory??8)<=4);
     const STEP=lowPower?9:6;
@@ -239,6 +240,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
     };
     const buildHarbor=()=>{
       if(!sail)return;
+      harborSize=W+":"+H;
       Composite.clear(harborEngine.world,false);
       const old=new Map(harborItems.map(i=>[i.slug,i]));
       const bw=clamp((W-28)/7.1,42,152);
@@ -282,7 +284,8 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       }
       layoutTitle();
       buildWorld(first,previousW,previousH);
-      buildHarbor();
+      harborSize="";
+      if(harborActive())buildHarbor();
       loadLogos();
     };
 
@@ -521,8 +524,10 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       const scale=W<520?.72:1;
       const x=W-26*scale,y=level-88*scale;
       const target=harborItems.find(i=>i.slug===selRef.current);
+      beamTarget=null;
       ctx.save();
       if(target){const tx=target.body.position.x,ty=target.body.position.y-target.sail*.45;
+        beamTarget={slug:target.slug,x:tx,y:ty};
         const dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy)||1,spread=Math.min(28,len*.12);
         const px=-dy/len*spread,py=dx/len*spread;
         const beam=ctx.createLinearGradient(x,y,tx,ty);beam.addColorStop(0,"rgba(255,234,170,.36)");beam.addColorStop(1,"rgba(255,234,170,.10)");
@@ -716,7 +721,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
     const pointerHome=()=>!sail||(homeActive()&&sail.offset<2)||(harborActive()&&Math.abs(harborShift())<2);
     let captured:number|null=null;
     let captureTarget:HTMLElement=home??canvas;
-    const clearDrag=()=>{drag=null;hover=null;ptr.active=false;if(captured!==null){const id=captured;captured=null;try{captureTarget.releasePointerCapture(id)}catch{}}canvas.style.cursor="default";if(home)home.style.cursor=""};
+    const clearDrag=()=>{drag=null;hover=null;ptr.active=false;if(captured!==null){const id=captured;captured=null;try{captureTarget.releasePointerCapture(id)}catch{}}canvas.style.cursor="default";if(home)home.style.cursor="";if(harbor)harbor.style.cursor=""};
     const onMove=(e:PointerEvent)=>{
       const p=rel(e);
       if(ptr.x>-999){ptr.vx=p.x-ptr.x;ptr.vy=p.y-ptr.y}
@@ -724,7 +729,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
       if(!ptr.touch||drag)ptr.active=true;
       if(!sail)moveHome(e);
     };
-    const moveHome=(e:PointerEvent)=>{if(!pointerHome())return;const p=rel(e);if(drag)drag.moved=Math.max(drag.moved,Math.hypot(p.x-drag.sx,p.y-drag.sy));else{hover=hit(p.x,p.y);canvas.style.cursor=hover?"pointer":"default";if(home)home.style.cursor=hover?"pointer":""}};
+    const moveHome=(e:PointerEvent)=>{if(!pointerHome())return;const p=rel(e);if(drag)drag.moved=Math.max(drag.moved,Math.hypot(p.x-drag.sx,p.y-drag.sy));else{hover=hit(p.x,p.y);canvas.style.cursor=hover?"pointer":"default";if(home)home.style.cursor=hover?"pointer":"";if(harbor)harbor.style.cursor=hover?"pointer":""}};
     const onDown=(e:PointerEvent)=>{
       const p=rel(e);ptr.x=p.x;ptr.y=p.y;ptr.touch=e.pointerType==="touch";ptr.active=true;
       if(!pointerHome())return;
@@ -734,7 +739,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
         e.preventDefault();
         drag={it,ox:p.x-it.body.position.x,oy:p.y-it.body.position.y,sx:p.x,sy:p.y,t0:performance.now(),moved:0};
         captureTarget=(harborActive()?harbor:home)??canvas;
-        captureTarget.setPointerCapture(e.pointerId);captured=e.pointerId;canvas.style.cursor="grabbing";if(home)home.style.cursor="grabbing";
+        captureTarget.setPointerCapture(e.pointerId);captured=e.pointerId;canvas.style.cursor="grabbing";if(home)home.style.cursor="grabbing";if(harbor)harbor.style.cursor="grabbing";
       }
     };
     const onUp=(e:PointerEvent)=>{
@@ -769,7 +774,7 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
     resize();
 
     // test hook (harmless in production): lets automated checks read scene state
-    (wrapEl as unknown as {__scene?:unknown}).__scene={items:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,frac:i.prevFrac})),harbor:()=>({selected:selRef.current,ships:harborItems.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,sail:i.sail})),beam:harborItems.find(i=>i.slug===selRef.current)?.slug??null}),level:()=>level,motion:()=>({gravityX,phoneTilt,motionSource,hasOrientation,windowX,windowY,left:surf(0),right:surf(W-1)}),title:()=>({w:T.w,h:T.h,size:T.size,lh:T.lh,cy:T.cy,lines:T.lines,cw:T.texture.width,ch:T.texture.height,png:T.texture.toDataURL()}),peak:()=>{let m=0;for(let i=0;i<N;i++)m=Math.min(m,hg[i]);return m}};
+    (wrapEl as unknown as {__scene?:unknown}).__scene={items:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,frac:i.prevFrac})),harbor:()=>({selected:selRef.current,ships:harborItems.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,sail:i.sail})),beam:beamTarget}),level:()=>level,motion:()=>({gravityX,phoneTilt,motionSource,hasOrientation,windowX,windowY,left:surf(0),right:surf(W-1)}),title:()=>({w:T.w,h:T.h,size:T.size,lh:T.lh,cy:T.cy,lines:T.lines,cw:T.texture.width,ch:T.texture.height,png:T.texture.toDataURL()}),peak:()=>{let m=0;for(let i=0;i<N;i++)m=Math.min(m,hg[i]);return m}};
 
     let lastPaint=0;
     const loop=(now:number)=>{
@@ -787,6 +792,8 @@ export default function WaterScene({mode,title,children,className="",sail}:{mode
         windowX+=(sample.horizontal-windowX)*blend;
         windowY+=(sample.vertical-windowY)*blend;
       }
+      if(sail&&!compact&&Math.abs(harborShift())<W&&harborSize!==W+":"+H){buildHarbor();loadLogos()}
+      if(!harborActive())beamTarget=null;
       acc+=reduce?0:dt;let n=0;
       while(acc>=16.667&&n<3){stepPhysics();acc-=16.667;n++}
       if(acc>50)acc=0;

@@ -20,7 +20,7 @@ jobs:
       - run: node --test scripts/test-ocean-motion.mjs scripts/test-sail-state.mjs
       - run: python3 -m pip install Pillow==11.3.0
       - run: python3 scripts/generate-og.py
-      - run: command -v pdftoppm >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+      - run: command -v pdftoppm >/dev/null || (sudo apt-get update -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3 && sudo apt-get install -y poppler-utils)
       - run: python3 scripts/generate-document-previews.py
       - run: npm run build
       - run: test -f out/index.html && test -f out/projects/aftercompile/index.html && test -f out/resume/index.html
@@ -63,7 +63,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: python3 -m pip install Pillow==11.3.0
-      - run: command -v pdftoppm >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+      - run: command -v pdftoppm >/dev/null || (sudo apt-get update -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3 && sudo apt-get install -y poppler-utils)
       - run: python3 scripts/generate-og.py && python3 scripts/generate-document-previews.py && npm run build
       - run: npm install --no-save --package-lock=false lighthouse@12.6.0
       - name: Measure mobile Lighthouse
@@ -90,7 +90,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: python3 -m pip install Pillow==11.3.0
-      - run: command -v pdftoppm >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+      - run: command -v pdftoppm >/dev/null || (sudo apt-get update -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3 && sudo apt-get install -y poppler-utils)
       - run: python3 scripts/generate-og.py && python3 scripts/generate-document-previews.py && npm run build
       - name: Install official stable Brave browser
         run: |

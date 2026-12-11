@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {mkdir} from "node:fs/promises";
 import {chromium} from "playwright";
+import {checkHarbor} from "./test-harbor.mjs";
 const base=process.env.SAIL_URL||"http://127.0.0.1:4173/Portfolio/";
 const stops=["home","projects","about","achievements","community","contact"];
 await mkdir("brave-artifacts",{recursive:true});
@@ -36,6 +37,7 @@ try{
  await desktop.waitForTimeout(250);
  assert.ok((await scene.evaluate(el=>el.__scene.items())).every(i=>i.x>=0&&i.x<=1440&&i.y>=0&&i.y<=900));
  assert.equal(await desktop.evaluate(()=>String(getSelection())), "");
+ await checkHarbor(desktop,"brave-artifacts/desktop-harbor-spotlight.png");
  await desktop.goto(base+"#about");await active(desktop,2);
  assert.deepEqual(errors,[]);
  await desktop.close();
@@ -43,6 +45,9 @@ try{
  // Real Brave binary, emulated touch viewport; synthetic sensor data is not physical hardware.
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
  await mobile.addInitScript(()=>{
+   // Explicit synthetic sensor fixture: no real hardware readings in a Linux browser.
+   if(!window.DeviceOrientationEvent){window.DeviceOrientationEvent=class extends Event{constructor(type,values){super(type);Object.assign(this,values)}}}
+   if(window.DeviceOrientationEvent.requestPermission)Object.defineProperty(window.DeviceOrientationEvent,"requestPermission",{configurable:true,value:()=>Promise.resolve("granted")});
    const native=window.addEventListener;
    window.addEventListener=function(type,callback,options){
      if(["deviceorientation","deviceorientationabsolute","devicemotion"].includes(type)&&typeof callback==="function"){
@@ -52,11 +57,12 @@ try{
    };
  });
  await ready(mobile);await active(mobile,0);
- await mobile.getByRole("button",{name:/Retry motion access/}).waitFor({timeout:10000});
+ const enable=mobile.getByRole("button",{name:/Enable tilt/});if(await enable.isVisible())await enable.click();
+ await mobile.getByRole("button",{name:/Retry motion access/}).waitFor({timeout:15000});
  await mobile.screenshot({path:"brave-artifacts/mobile-sensors-blocked.png"});
  await mobile.getByRole("button",{name:/Retry motion access/}).click();
  const tilt=async gamma=>{
-   await mobile.evaluate(g=>{window.dispatchEvent(new DeviceOrientationEvent("deviceorientation",{beta:0,gamma:g,alpha:0}))},gamma);
+   await mobile.evaluate(async g=>{for(let i=0;i<20;i++){window.dispatchEvent(new DeviceOrientationEvent("deviceorientation",{beta:0,gamma:g,alpha:0}));await new Promise(r=>setTimeout(r,35))}},gamma);
    await mobile.waitForFunction(sign=>{const m=document.querySelector(".sail-water")?.__scene?.motion();return !!m&&m.hasOrientation&&m.gravityX*sign>.2&&(m.left-m.right)*sign>5},Math.sign(gamma),{timeout:10000});
  };
  await tilt(35);await tilt(-35);

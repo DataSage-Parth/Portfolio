@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {mkdir} from "node:fs/promises";
 import {chromium,firefox,webkit,devices} from "playwright";
+import {checkHarbor} from "./test-harbor.mjs";
 const base=process.env.SAIL_URL||"http://127.0.0.1:4173/Portfolio/";
 const stops=["home","projects","about","achievements","community","contact"];
 const slugs=["aftercompile","wayfinder","vivavault","careerdock","cynthia-gauntlet","emp"];
@@ -55,6 +56,7 @@ async function checkEngine(name,type){
    await page.getByRole("button",{name:"Go to Home"}).click();await active(page,0);
    const peakBefore=await scene.evaluate(el=>el.__scene.peak());await page.mouse.move(720,470);await page.waitForTimeout(450);
    const peakAfter=await scene.evaluate(el=>el.__scene.peak());assert.ok(Number.isFinite(peakBefore)&&Number.isFinite(peakAfter));
+   await checkHarbor(page,"sail-artifacts/desktop-harbor-spotlight.png");
    for(const stop of stops){await page.getByRole("button",{name:"Go to "+stop[0].toUpperCase()+stop.slice(1)}).click();await active(page,stops.indexOf(stop));await page.screenshot({path:"sail-artifacts/desktop-"+stop+".png"})}
  }
  assert.deepEqual(errors,[],name+" page errors");
@@ -91,5 +93,7 @@ async function mobile(name,type,device){
  console.log(name+": mobile emulation, portrait/landscape, résumé and certificate checks passed");
  }finally{await browser.close()}
 }
-for(const [name,type] of [["chromium",chromium],["firefox",firefox],["webkit",webkit]])await checkEngine(name,type);
-await mobile("android",chromium,"Pixel 7");await mobile("ios",webkit,"iPhone 13");
+const failures=[];
+for(const [name,type] of [["chromium",chromium],["firefox",firefox],["webkit",webkit]]){try{await checkEngine(name,type)}catch(e){console.error(name,e);failures.push(name)}}
+for(const [name,type,device] of [["android",chromium,"Pixel 7"],["ios",webkit,"iPhone 13"]]){try{await mobile(name,type,device)}catch(e){console.error(name,e);failures.push(name)}}
+assert.deepEqual(failures,[],"Browser suites that failed");
