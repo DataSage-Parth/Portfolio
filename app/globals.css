@@ -250,3 +250,34 @@ body::before{display:none}header{background:rgba(19,23,25,.94)}
  .about-ocean-page .free-shark-track{--shark-width:clamp(120px,40vw,175px);top:calc(var(--water-line,56%) + 13px)}
 }
 @media(max-height:580px) and (min-width:761px){.about-ocean-page .about-hero-copy{top:18px}.about-ocean-page .about-hero-copy h1{font-size:48px}.about-ocean-page .about-hero-copy .lead{font-size:16px}}
+
+/* Achievements, community and contact share the landing-style ocean viewport. */
+.unified-ocean-page>.open-ocean{width:100%;margin:0;border:0;border-radius:0;box-shadow:none}
+.unified-ocean-page .scene.scene-case{height:clamp(480px,calc(100svh - 64px),900px);min-height:0;background:radial-gradient(ellipse at 50% 0%,#24292b 0%,#15191b 58%,#101617 100%)}
+.unified-ocean-page .ocean-hero-copy{position:absolute;z-index:2;top:clamp(16px,3.6vh,38px);left:0;right:0;width:100%;max-width:1180px;box-sizing:border-box;margin:0 auto;text-align:center;pointer-events:none}
+.unified-ocean-page .ocean-hero-copy .eyebrow{font-size:11px;letter-spacing:.14em;margin:0 0 8px}
+.unified-ocean-page .ocean-hero-copy h1{font-size:clamp(38px,min(5.5vw,8vh),66px);line-height:1.02;letter-spacing:-.055em;margin:0 0 12px}
+.unified-ocean-page .ocean-hero-copy .lead{max-width:740px;margin:0 auto;font-size:clamp(15px,1.65vw,20px);line-height:1.42}
+.unified-ocean-page .ocean-hero-hint{color:#b9d2ce;font-size:12px;line-height:1.4;margin:10px auto 0;max-width:620px}
+.unified-ocean-page .ocean-content-below{padding-top:clamp(26px,4vw,48px)}
+.unified-ocean-page .achievement-log,.unified-ocean-page .community-impact{padding-top:0}
+.unified-ocean-page .contact-docks{margin-top:0}
+@media(max-width:760px){
+ .unified-ocean-page .scene.scene-case{height:clamp(490px,calc(100svh - 104px),740px)}
+ .unified-ocean-page .ocean-hero-copy{top:18px;padding-inline:18px}
+ .unified-ocean-page .ocean-hero-copy h1{font-size:clamp(30px,8.5vw,48px);margin-bottom:10px}
+ .unified-ocean-page .ocean-hero-copy .lead{font-size:14px;line-height:1.4;max-width:420px}
+ .unified-ocean-page .ocean-hero-hint{font-size:11px;margin-top:8px}
+ .unified-ocean-page .achievement-floats .achievement-buoy{height:104px}
+ .unified-ocean-page .achievement-buoy svg{width:58px;height:58px}
+ .unified-ocean-page .community-floats .community-buoy{height:82px}
+}
+@media(max-height:650px) and (min-width:761px){
+ .unified-ocean-page .ocean-hero-copy{top:14px}
+ .unified-ocean-page .ocean-hero-copy h1{font-size:42px;margin-bottom:8px}
+ .unified-ocean-page .ocean-hero-copy .lead{font-size:15px}
+ .unified-ocean-page .ocean-hero-hint{margin-top:6px}
+ .unified-ocean-page .achievement-floats .achievement-buoy{height:116px}
+ .unified-ocean-page .achievement-buoy svg{width:64px;height:64px}
+ .unified-ocean-page .community-floats .community-buoy{height:96px}
+}

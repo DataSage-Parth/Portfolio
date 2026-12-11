@@ -19,16 +19,16 @@ const singingCertificate="PRDX26P-W-0062.pdf";
 export default function Page(){
  const certificatePresent=hasDocument(singingCertificate);
  const certificatePages=previewPages("singing");
- return <article className="wrap achievements-story">
-  <div className="story-intro achievements-intro">
+ return <article className="unified-ocean-page achievements-ocean-page">
+  
+  <div className="fullbleed open-ocean achievements-open-ocean">
+   <WaterScene mode="case" className="achievements-sea">
+    <div className="wrap story-intro achievements-intro ocean-hero-copy">
    <p className="eyebrow">03 / Achievements</p>
    <h1>Every tide leaves<br/><span>a mark.</span></h1>
    <p className="lead">Some milestones come from solving problems, others from stepping onto a stage. These are moments from my journey in technology and beyond.</p>
+    <p className="ocean-hero-hint">Tap a floating medal to discover the story behind it.</p>
   </div>
-  <div className="fullbleed open-ocean achievements-open-ocean">
-   <WaterScene mode="case" className="achievements-sea">
-    <div className="contact-window-label"><span aria-hidden="true"/> MILESTONES AFLOAT <small>03 / ACHIEVEMENTS</small></div>
-    <p className="achievements-sea-hint">Tap a floating medal to discover the story behind it.</p>
     <div className="case-floats achievement-floats" aria-label="Achievement milestones">
      {achievements.map((a,i)=>{
       const singing=a.title.toLowerCase().includes("singing");
@@ -42,6 +42,7 @@ export default function Page(){
     <span className="achievements-sea-caption">Two milestones. One journey still in motion.</span>
    </WaterScene>
   </div>
+  <div className="wrap achievements-story ocean-content-below">
   <section className="achievement-log" aria-labelledby="achievement-log-title">
    <p className="eyebrow">The voyage so far</p>
    <h2 id="achievement-log-title">Moments worth remembering.</h2>
@@ -63,5 +64,6 @@ export default function Page(){
     </article>
    })}
   </section>
+   </div>
  </article>
 }

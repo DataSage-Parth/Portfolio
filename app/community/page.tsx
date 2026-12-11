@@ -17,16 +17,16 @@ function CommunityMark({kind}:{kind:string}){
 }
 
 export default function Page(){
- return <article className="wrap community-story">
-  <div className="story-intro community-intro">
+ return <article className="unified-ocean-page community-ocean-page">
+  
+  <div className="fullbleed open-ocean community-open-ocean">
+   <WaterScene mode="case" className="community-sea">
+    <div className="wrap story-intro community-intro ocean-hero-copy">
    <p className="eyebrow">04 / Community &amp; education</p>
    <h1>Knowledge moves<br/><span>like waves.</span></h1>
    <p className="lead">What I learn shouldn't stop with me. I build tools and share educational content to make technical learning more accessible to other students.</p>
+    <p className="ocean-hero-hint">Two ways to learn, one shared current. Tap a floating platform to explore.</p>
   </div>
-  <div className="fullbleed open-ocean community-open-ocean">
-   <WaterScene mode="case" className="community-sea">
-    <div className="contact-window-label"><span aria-hidden="true"/> THE LEARNING CURRENT <small>04 / COMMUNITY</small></div>
-    <p className="community-sea-hint">Two ways to learn, one shared current. Tap a floating platform to explore.</p>
     <div className="case-floats community-floats" aria-label="Community platforms">
      {channels.map(c=><div key={c.name} className="case-float" data-wave-float>
       <a className="case-float-control community-buoy" href={c.url} target="_blank" rel="noopener noreferrer" aria-label={c.action+" (opens in a new tab)"}>
@@ -37,6 +37,7 @@ export default function Page(){
     <span className="community-sea-caption" aria-hidden="true">Ideas travel further when shared.</span>
    </WaterScene>
   </div>
+  <div className="wrap community-story ocean-content-below">
   <section className="community-impact" aria-labelledby="community-impact-title">
    <p className="eyebrow">The ripple effect</p>
    <h2 id="community-impact-title">Small efforts. Shared impact.</h2>
@@ -51,5 +52,6 @@ export default function Page(){
    </div>
    <p className="community-footnote">Owner-reported statistics as of December 2026.</p>
   </section>
+   </div>
  </article>
 }

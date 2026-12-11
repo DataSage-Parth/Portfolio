@@ -18,16 +18,16 @@ function Icon({name}:{name:string}){return <svg aria-hidden="true" width="26" he
 
 export default function Page(){
  const links=[{label:"Email",url:"mailto:"+profile.email},...profile.links];
- return <article className="wrap contact-story">
-   <div className="story-intro contact-intro">
+ return <article className="unified-ocean-page contact-ocean-page">
+   
+   <div className="fullbleed open-ocean contact-open-ocean">
+     <WaterScene mode="case" className="contact-sea">
+    <div className="wrap story-intro contact-intro ocean-hero-copy">
      <p className="eyebrow">Beyond the harbor / Contact</p>
      <h1>Every wave starts<br/>with a <span>connection.</span></h1>
      <p className="lead">Open to software engineering internships, collaborations and conversations about technology. Send a signal and let's see where the current takes us.</p>
-   </div>
-   <div className="fullbleed open-ocean contact-open-ocean">
-     <WaterScene mode="case" className="contact-sea">
-       <div className="contact-window-label"><span aria-hidden="true"/> OPEN WATER <small>05 / CONNECT</small></div>
-       <p className="contact-sea-hint">Tap a floating signal to reach me.</p>
+     <p className="ocean-hero-hint">Tap a floating signal to reach me.</p>
+  </div>
        <div className="case-floats contact-floats" aria-label="Contact links">
          {links.map(l=><div key={l.label} className="case-float" data-wave-float><a className="case-float-control" href={l.url} target={l.label==="Email"?undefined:"_blank"} rel={l.label==="Email"?undefined:"noopener noreferrer"} aria-label={l.label==="Email"?"Email Parth":l.label}><Icon name={l.label}/><span>{l.label}</span></a></div>)}
        </div>
@@ -48,7 +48,8 @@ export default function Page(){
        <span className="contact-depth-label">THE SEABED / RESUME FOUND</span>
      </WaterScene>
    </div>
-   <div className="contact-docks">
+   <div className="wrap contact-story ocean-content-below">
+  <div className="contact-docks">
      <section className="story-glass contact-dock">
        <span className="story-number">01 / SEND A SIGNAL</span>
        <h2>Drop me a line.</h2>
@@ -63,5 +64,6 @@ export default function Page(){
      </section>
    </div>
    <p className="contact-signoff">Until our currents cross. <span>— Parth</span></p>
+   </div>
  </article>
 }
