@@ -507,17 +507,6 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       ctx.fillStyle=bg;
       wavePath(x=>level-9+(surf(x-40)-level)*.8+Math.sin(x*.02+t*1.1)*2,H);ctx.fill();
 
-      // light shafts
-      ctx.save();
-      for(let k=0;k<5;k++){
-        const x0=W*(.08+k*.21)+Math.sin(t*.3+k*1.7)*34,w0=36+(k%3)*18;
-        const lg=ctx.createLinearGradient(0,level,0,H);
-        lg.addColorStop(0,"rgba(163,245,224,.20)");lg.addColorStop(1,"rgba(255,255,255,0)");
-        ctx.fillStyle=lg;
-        ctx.beginPath();ctx.moveTo(x0,level);ctx.lineTo(x0+w0,level);ctx.lineTo(x0+w0*2.4-90,H);ctx.lineTo(x0-w0*1.4-90,H);ctx.closePath();ctx.fill();
-      }
-      ctx.restore();
-
       // sea floor
       const fl=ctx.createLinearGradient(0,H-70,0,H);
       fl.addColorStop(0,"rgba(176,169,132,0)");fl.addColorStop(1,"rgba(176,169,132,.65)");
