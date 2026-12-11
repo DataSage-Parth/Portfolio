@@ -23,14 +23,13 @@ const FONT='"Inter","Segoe UI",system-ui,-apple-system,Arial,sans-serif';
 const clamp=(v:number,a:number,b:number)=>v<a?a:v>b?b:v;
 const NAVY="#101114";
 const BASE=process.env.NEXT_PUBLIC_BASE_PATH||"";
+// Ask at most once per loaded site session on browsers requiring a gesture.
+let motionPermissionRequested=false;
 
 export default function WaterScene({mode,title,children,className=""}:{mode:Mode;title?:string;children?:ReactNode;className?:string}){
   const wrap=useRef<HTMLDivElement>(null);
   const cv=useRef<HTMLCanvasElement>(null);
   const [sel,setSel]=useState<string|null>(null);
-  const [tiltStatus,setTiltStatus]=useState<"hidden"|"enable"|"waiting"|"on"|"off"|"unavailable"|"blocked">("hidden");
-  const tiltAction=useRef<()=>void>(()=>{});
-  const tiltReadout=useRef<HTMLSpanElement>(null);
   const selRef=useRef<string|null>(null);
   selRef.current=sel;
   const selected=projects.find(p=>p.slug===sel)||null;
@@ -65,7 +64,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     let phoneTilt=0,gravityX=0,windowX=0,windowY=0,caseDrift=0;
     let lastWindow:WindowSample|null=null;
     let tiltEnabled=false,hasOrientation=false;
-    let sensorTimer=0,lastMotion=0,lastReadout=0,requesting=false;
+    let lastMotion=0;
     let motionSource:"none"|"orientation"|"accelerometer"="none";
     const mobile=navigator.maxTouchPoints>0||window.matchMedia("(any-pointer: coarse)").matches;
     type PermissionConstructor={requestPermission?:()=>Promise<string>};
@@ -78,12 +77,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       // Accelerometer data is direct gravity input; orientation is a fallback.
       phoneTilt=hasOrientation?phoneTilt*.72+value*.28:value;
       motionSource=source;
-      const now=performance.now();
-      if(!hasOrientation){hasOrientation=true;window.clearTimeout(sensorTimer);setTiltStatus("on")}
-      if(now-lastReadout>180){
-        lastReadout=now;
-        if(tiltReadout.current)tiltReadout.current.textContent=`${Math.round(phoneTilt*100)}% ${source==="accelerometer"?"ACC":"ORI"}`;
-      }
+      hasOrientation=true;
     };
     const onOrientation=(e:DeviceOrientationEvent)=>{
       if(!tiltEnabled||disposed||e.beta===null||e.gamma===null||!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;
@@ -101,42 +95,36 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     };
     const stopTilt=()=>{
       tiltEnabled=false;phoneTilt=0;hasOrientation=false;lastMotion=0;motionSource="none";
-      window.clearTimeout(sensorTimer);
       window.removeEventListener("deviceorientation",onOrientation);
       window.removeEventListener("deviceorientationabsolute",onOrientation);
       window.removeEventListener("devicemotion",onMotion);
     };
     const startTilt=()=>{
-      stopTilt();tiltEnabled=true;setTiltStatus("waiting");
+      if(tiltEnabled)return;
+      tiltEnabled=true;
       window.addEventListener("deviceorientation",onOrientation,{passive:true});
       window.addEventListener("deviceorientationabsolute",onOrientation,{passive:true});
       window.addEventListener("devicemotion",onMotion,{passive:true});
-      sensorTimer=window.setTimeout(()=>{if(!disposed&&!hasOrientation&&tiltEnabled)setTiltStatus("blocked")},3500);
     };
-    setTiltStatus("hidden");
+    const needsPermission=typeof orientationCtor?.requestPermission==="function"||typeof motionCtor?.requestPermission==="function";
+    const requestMotionOnInteraction=()=>{
+      if(disposed||hasOrientation||motionPermissionRequested||!needsPermission)return;
+      motionPermissionRequested=true;
+      // Permission-gated browsers require an actual user gesture. Keep the
+      // page free of controls; the native prompt can appear on first interaction.
+      const requests:Promise<string>[]=[];
+      try{
+        if(orientationCtor?.requestPermission)requests.push(orientationCtor.requestPermission());
+        if(motionCtor?.requestPermission)requests.push(motionCtor.requestPermission());
+      }catch{return}
+      void Promise.allSettled(requests).then(results=>{
+        if(!disposed&&results.some(r=>r.status==="fulfilled"&&r.value==="granted"))startTilt();
+      });
+    };
     if(mobile&&!reduce&&sensorAvailable){
-      setTiltStatus("enable");
-      const needsPermission=typeof orientationCtor?.requestPermission==="function"||typeof motionCtor?.requestPermission==="function";
-      if(!needsPermission)startTilt();
-      tiltAction.current=()=>{
-        if(requesting)return;
-        if(hasOrientation){stopTilt();setTiltStatus("off");return}
-        if(needsPermission){
-          requesting=true;setTiltStatus("waiting");
-          // Call both permission methods synchronously in the tap handler.
-          const requests:Promise<string>[]=[];
-          try{
-            if(orientationCtor?.requestPermission)requests.push(orientationCtor.requestPermission());
-            if(motionCtor?.requestPermission)requests.push(motionCtor.requestPermission());
-          }catch{requesting=false;setTiltStatus("blocked");return}
-          void Promise.allSettled(requests).then(results=>{
-            requesting=false;if(disposed)return;
-            if(results.some(r=>r.status==="fulfilled"&&r.value==="granted"))startTilt();
-            else{stopTilt();setTiltStatus("blocked")}
-          });
-        }else startTilt();
-      };
-    }else if(mobile&&!reduce){setTiltStatus("unavailable")}
+      startTilt();
+      if(needsPermission)wrapEl.addEventListener("click",requestMotionOnInteraction,{once:true});
+    }
     const onVisibility=()=>{
       lastWindow=null;windowX=0;windowY=0;
       if(!document.hidden){last=performance.now();acc=0}
@@ -704,7 +692,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     raf=requestAnimationFrame(loop);
 
     return()=>{
-      disposed=true;stopTilt();tiltAction.current=()=>{};document.removeEventListener("visibilitychange",onVisibility);cancelAnimationFrame(raf);ro.disconnect();io.disconnect();
+      disposed=true;stopTilt();wrapEl.removeEventListener("click",requestMotionOnInteraction);document.removeEventListener("visibilitychange",onVisibility);cancelAnimationFrame(raf);ro.disconnect();io.disconnect();
       canvas.removeEventListener("pointermove",onMove);canvas.removeEventListener("pointerdown",onDown);
       canvas.removeEventListener("pointerup",onUp);canvas.removeEventListener("pointercancel",onCancel);canvas.removeEventListener("pointerleave",onLeave);
       Composite.clear(engine.world,false);Engine.clear(engine);
@@ -715,7 +703,6 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     <div ref={wrap} className={`scene scene-${mode} ${className}`}>
       <canvas ref={cv} className="scene-canvas" aria-hidden="true"/>
       {children}
-      {tiltStatus!=="hidden"&&<div className="water-tilt-controls"><button type="button" className="water-tilt-toggle" aria-pressed={tiltStatus==="on"} onClick={()=>tiltAction.current()} disabled={tiltStatus==="unavailable"}>{tiltStatus==="on"?"Tilt active":tiltStatus==="waiting"?"Detecting tilt…":tiltStatus==="blocked"?"Retry motion access":tiltStatus==="unavailable"?"No motion sensor":"Enable tilt"}<span aria-hidden="true"> ↔</span></button>{tiltStatus==="on"&&<span ref={tiltReadout} className="water-tilt-readout" aria-hidden="true">Sensor connected</span>}{tiltStatus==="blocked"&&<span className="water-tilt-readout" role="status">Allow motion sensors in browser settings, then retry.</span>}</div>}
       {mode!=="case"&&<ul className="sr-only">{projects.map(p=><li key={p.slug}><Link href={"/projects/"+p.slug}>{p.name}</Link></li>)}</ul>}
       {selected&&<aside className="boat-card" role="dialog" aria-label={selected.name}>
         <button className="boat-close" onClick={()=>setSel(null)} aria-label="Close project card">×</button>
