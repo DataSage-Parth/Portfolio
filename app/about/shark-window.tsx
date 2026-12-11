@@ -1,13 +1,14 @@
 import WaterScene from "../water";
+import Fisherman from "./fisherman";
 
 export default function SharkWindow(){
  return <>
    <div className="fullbleed open-ocean about-open-ocean">
      <WaterScene mode="case" className="about-free-sea">
    <div className="wrap story-intro about-hero-copy">
-     <p className="eyebrow">01 / Beneath the surface</p>
-     <h1>My world moves<br/><span>like water.</span></h1>
-     <p className="lead">I'm Parth Sharma. A beach person, a builder, and someone who believes that calmness and ambition can coexist.</p>
+     <p className="eyebrow">01 / Meet the developer</p>
+     <h1>Hi, I’m <span>Parth Sharma.</span></h1>
+     <p className="lead">I’m an IIT Madras BS student building software, open-source developer tools and platforms for students. Open to Summer 2027 software engineering, backend and full-stack internships.</p><p className="about-fisher-hint">Meet the fisherman on the shore to hear my story.</p>
    </div>
        <div className="free-shark-track" aria-hidden="true">
          <svg className="free-shark" viewBox="0 0 460 260" aria-hidden="true">
@@ -27,6 +28,7 @@ export default function SharkWindow(){
        <path d="M117 115Q237 73 360 105" stroke="#c9f4ed" strokeOpacity=".4" strokeWidth="2" fill="none" strokeLinecap="round"/>
      </svg>
        </div>
+       <Fisherman/>
      </WaterScene>
    </div>
  </>

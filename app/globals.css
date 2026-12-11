@@ -285,3 +285,39 @@ body::before{display:none}header{background:rgba(19,23,25,.94)}
 /* Rooted kelp sways gently without moving the sign or obscuring its inscription. */
 .medal-sign-kelp{transform-box:view-box;animation:medal-kelp-sway 5s ease-in-out infinite alternate}.medal-sign-kelp-left{transform-origin:61px 141px}.medal-sign-kelp-right{transform-origin:279px 141px;animation-delay:-2.2s}@keyframes medal-kelp-sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
 @media(prefers-reduced-motion:reduce){.medal-sign-kelp{animation:none}}
+
+/* About: meet the developer and talk to the fisherman on the right shore. */
+.about-ocean-page .about-hero-copy h1{font-size:clamp(38px,6vw,75px);margin-bottom:15px}
+.about-ocean-page .about-hero-copy .lead{max-width:760px}
+.about-fisher-hint{margin:13px auto 0;color:#bbd6d2;font-size:13px;line-height:1.4}
+.about-fisherman{position:absolute;z-index:3;right:0;top:var(--water-line,56%);width:clamp(230px,27vw,420px);transform:translateY(-65%);pointer-events:none}
+.fisherman-trigger{position:relative;display:block;width:100%;padding:0;border:0;background:none;color:#f1fcf8;cursor:pointer;pointer-events:auto;isolation:isolate}
+.fisherman-art{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 5px 7px #102a2a75)}
+.fisherman-greeting{position:absolute;z-index:1;right:18%;top:-2%;background:#263f40;border:1px solid #a8dfd18c;color:#f2fff9;padding:8px 14px;border-radius:14px 14px 14px 3px;min-width:48px;font-family:inherit;font-size:14px;font-weight:700;line-height:1.4;box-shadow:0 4px 14px #0005;white-space:nowrap;transform:translateY(-55%)}
+.fisherman-trigger:hover .fisherman-greeting,.fisherman-trigger:focus-visible .fisherman-greeting{background:#d1f4e9;color:#173a39}
+.fisherman-trigger:focus-visible{outline:2px solid #e4fff8;outline-offset:-2px;border-radius:12px}
+.fisher-bobber{transform-origin:65px 155px;animation:fisher-bob 3s ease-in-out infinite}
+@keyframes fisher-bob{0%,100%{transform:translateY(-2px)}50%{transform:translateY(2px)}}
+.fisherman-dialogue{position:absolute;z-index:5;left:max(24px,calc((100% - 1100px)/2));bottom:20px;width:min(460px,calc(100% - 48px));max-height:calc(100% - 38px);overflow:auto;overscroll-behavior:contain;padding:20px;border:1px solid #b1ded477;border-radius:20px;background:linear-gradient(145deg,#233b3d,#111e21);box-shadow:0 15px 50px #0009;scrollbar-width:thin}
+.fisher-dialogue-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fisher-dialogue-header .eyebrow{margin:0;color:#b7dcd5;font-size:10px}
+.fisher-dialogue-header button{border:1px solid #d1f5e345;border-radius:50%;background:#101e20;color:#f0faf6;width:44px;height:44px;flex:none;font-size:24px;line-height:1;cursor:pointer}
+.fisherman-dialogue h2{margin:0 0 9px;font-size:23px;color:#f1faf6}
+.fisherman-dialogue h2:focus{outline:none}
+.fisher-dialogue-text{font-size:14px;line-height:1.5;margin:0 0 14px;color:#d8e7e3}
+.fisher-dialogue-options{display:grid;gap:6px}
+.fisher-dialogue-options button,.fisher-dialogue-options a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;width:100%;padding:8px 12px;border:1px solid #b7dfd54a;border-radius:10px;color:#e4f7f0;background:#34505266;font:inherit;font-size:13px;font-weight:600;text-align:left;text-decoration:none;cursor:pointer}
+.fisher-dialogue-options button:hover,.fisher-dialogue-options a:hover{background:#426463}
+.fisher-dialogue-options .fisher-connect{background:#d8f3ea;color:#173537;border-color:#d8f3ea}
+.fisher-dialogue-options .fisher-connect:hover{background:#f0fff9}
+@media(max-width:760px){
+ .about-ocean-page .about-hero-copy h1{font-size:clamp(34px,9vw,48px);margin-bottom:10px}
+ .about-ocean-page .about-hero-copy .lead{font-size:14px;line-height:1.43}
+ .about-fisher-hint{font-size:11px;margin-top:9px}
+ .about-fisherman{width:clamp(175px,51vw,230px)}
+ .fisherman-greeting{font-size:12px;padding:7px 10px;right:16%}
+ .fisherman-dialogue{left:12px;bottom:12px;width:calc(100% - 24px);max-height:72%;padding:14px;border-radius:16px}
+ .fisherman-dialogue h2{font-size:20px}.fisher-dialogue-text{font-size:13px;margin-bottom:10px}
+ .fisher-dialogue-options button,.fisher-dialogue-options a{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.fisher-bobber{animation:none}}
