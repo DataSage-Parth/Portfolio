@@ -208,3 +208,19 @@ body::before{display:none}header{background:rgba(19,23,25,.94)}
 @media screen{.resume-text-accessible{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;padding:0!important;margin:-1px!important;border:0!important}}
 @media(max-width:760px){.resume-preview-shell{padding-inline:16px;padding-top:26px}.resume-preview-heading{display:block;margin-bottom:18px}.resume-preview-heading .resume-actions{margin-top:18px}.resume-preview-heading .button{min-height:44px}.resume-preview-heading p:not(.eyebrow){font-size:15px}.document-preview-pages{gap:10px}.certificate-disclosure .button{font-size:13px;padding:10px 12px}}
 @media print{.resume-preview-shell{max-width:none;padding:0!important}.resume-preview-heading,.resume-preview-shell>.document-preview-pages{display:none!important}.resume-paper{background:#fff!important;color:#111!important;position:static!important;width:auto!important;height:auto!important;clip:auto!important;white-space:normal!important;margin:0!important;overflow:visible!important;box-shadow:none!important}}
+
+/* Harbor-only lighthouse: one continuous open-water scene, no input interception. */
+.harbor-stage{position:relative;background:radial-gradient(ellipse at 80% 12%,#242d2e 0%,#171c1e 35%,#141719 75%)}
+.harbor-stage .projects-open-ocean>.scene{background:transparent;isolation:auto}
+.harbor-lighthouse{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:block}
+.harbor-heading{position:relative;z-index:2;pointer-events:none}
+.harbor-heading .pageheading{max-width:820px}
+.harbor-heading h1,.harbor-heading p{pointer-events:auto;position:relative}
+.harbor-heading h1{--lamp-base:var(--ink);--lamp-highlight:#fff3cf}
+.harbor-heading p{--lamp-base:var(--muted);--lamp-highlight:#fff2cc}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+ .harbor-heading.harbor-lit h1,.harbor-heading.harbor-lit p{background-image:conic-gradient(from var(--lamp-angle,0deg) at var(--lamp-x,100%) var(--lamp-y,0px),var(--lamp-base) 0deg,var(--lamp-highlight) var(--lamp-soft,8deg),var(--lamp-highlight) var(--lamp-core,22deg),var(--lamp-base) var(--lamp-end,30deg),var(--lamp-base) 360deg);background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+}
+@media(max-width:760px){.harbor-heading .pageheading{padding-right:44px}.harbor-stage .scene.projects-free-sea{background:transparent}}
+@media(forced-colors:active){.harbor-heading.harbor-lit h1,.harbor-heading.harbor-lit p{background:none;color:CanvasText;-webkit-text-fill-color:CanvasText}.harbor-lighthouse{display:none}}
+@media print{.harbor-lighthouse{display:none}.harbor-heading.harbor-lit h1,.harbor-heading.harbor-lit p{background:none;color:#000;-webkit-text-fill-color:#000}}
