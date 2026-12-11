@@ -39,7 +39,22 @@ export default function Page(){
       </div>
      })}
     </div>
-    <span className="achievements-sea-caption">Two milestones. One journey still in motion.</span>
+    <div className="medal-goal-sign">
+     <svg className="medal-goal-wood" viewBox="0 0 340 142" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+       <linearGradient id="medal-post-wood" x1="0" x2="1" y1="0" y2="0"><stop stopColor="#27352f"/><stop offset=".45" stopColor="#77664b"/><stop offset="1" stopColor="#3a4034"/></linearGradient>
+       <linearGradient id="medal-board-wood" x1="0" x2=".16" y1="0" y2="1"><stop stopColor="#74664d"/><stop offset=".5" stopColor="#504c39"/><stop offset="1" stopColor="#373d32"/></linearGradient>
+      </defs>
+      <ellipse cx="170" cy="137" rx="113" ry="5" fill="#172b27" opacity=".5"/>
+      <path d="M65 87h15l-2 51-15 1ZM260 88h15l2 50-15 1Z" fill="url(#medal-post-wood)" stroke="#293a32"/>
+      <path d="m12 10 44-3 96 3 90-4 86 5-3 32 4 29-5 29-95 3-70-3-87 3-61-4 3-28-4-30Z" fill="url(#medal-board-wood)" stroke="#a99b76" strokeOpacity=".65" strokeWidth="1.4"/>
+      <path d="M13 42 110 44 218 41 325 43M14 72 110 70 216 73 329 72" stroke="#222f29" strokeWidth="1.5" opacity=".75"/>
+      <g stroke="#c2b18a" strokeWidth="1" opacity=".16" fill="none"><path d="M22 21Q85 17 144 22T311 20M19 35Q58 29 100 35M205 31Q252 27 319 34M19 56Q95 48 170 56T321 53M24 86Q100 81 161 87T319 84M70 95Q145 90 233 96"/><ellipse cx="45" cy="29" rx="10" ry="3"/><ellipse cx="294" cy="84" rx="12" ry="4"/></g>
+      <g fill="#292f29" stroke="#b4a684" strokeWidth=".7"><circle cx="72" cy="17" r="2.7"/><circle cx="268" cy="17" r="2.7"/><circle cx="72" cy="91" r="2.7"/><circle cx="268" cy="91" r="2.7"/></g>
+      <path d="M10 99q18-9 32 1t25 0M276 101q21-10 46-2" stroke="#789568" strokeWidth="3" strokeLinecap="round" opacity=".65" fill="none"/>
+     </svg>
+     <div className="medal-goal-inscription"><span>ONE GOAL</span><p>Fill this ocean with medals.</p></div>
+    </div>
    </WaterScene>
   </div>
   <div className="wrap achievements-story ocean-content-below">
