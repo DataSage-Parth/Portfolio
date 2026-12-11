@@ -1,18 +1,37 @@
 # Parth Sharma — Portfolio
 
-A monochrome, living-water landing page: the cursor pulls the tide, the name is filled with waves, and six projects float as draggable boats at `/projects`. The water uses `app/water.tsx` (spring-wave simulation and Matter.js buoyancy). Vector project logos are defined in `app/marks.ts`.
+[Visit the live portfolio](https://datasage-parth.github.io/Portfolio/)
 
-Next.js static export deployed to GitHub Pages. Node.js 22 recommended.
+An interactive ocean-themed developer portfolio built with Next.js, TypeScript, Canvas 2D and Matter.js. Water-filled lettering, floating project logos, a lighthouse that follows selected boats, a free-swimming shark, floating achievement medals and contact cards connect the pages into one ocean story.
+
+## Local development
+
+Node.js 22 is recommended.
 
 ```sh
 npm install
 npm run dev
 npm run build
+node --test scripts/test-ocean-motion.mjs
 ```
 
-Open http://localhost:3000/ while developing. Edit `data/profile.json` to update projects, skills, achievements, community and stats. The six project architecture diagrams read `data/architecture/*.json`. The printable résumé lives at `/resume/` and the downloadable PDF is in `public/`.
+Open http://localhost:3000/ while developing. The production build exports static files to `out/`; no backend or secrets are required.
 
-The site uses static files only and needs no server or secrets. The GitHub Pages workflow generates the monochrome social preview, builds the static output and deploys `out/`.
+## Project structure
 
-### Motion controls
-On compatible phones, tilt left or right to shift the water and floating objects. Motion starts automatically when permitted. Browsers requiring a user gesture can show a native permission prompt on the first interaction with a water scene. Device orientation stays in the browser. On desktop, restore the browser to a movable window and drag its title bar to create inertial sloshing; a stationary tab cannot report movement within the browser chrome. Reduced-motion preferences disable these motion inputs. Run the input-mapping regression tests with `node --test scripts/test-ocean-motion.mjs`.
+- `app/` — pages, components, styles and ocean simulations
+- `app/water.tsx` — spring-wave simulation, buoyancy and motion inputs
+- `app/ocean-motion.ts` — device and window motion mapping
+- `data/profile.json` — project, profile and community content
+- `data/architecture/` — six project architecture diagrams
+- `public/` — original résumé, certificate and static site metadata
+- `scripts/` — social preview, PDF previews and motion regression tests
+- `docs/discovery/` — historical project research notes
+
+## Motion controls
+
+On compatible phones, tilt left or right to shift the water and floating objects. Motion starts automatically when permitted; a browser may require a native permission prompt after the first interaction with a water scene. Device orientation stays in the browser. On desktop, restore the browser to a movable window and drag its title bar to create inertial sloshing. A stationary tab cannot report movement within the browser chrome. Reduced-motion preferences disable these motion inputs.
+
+## Deployment
+
+The GitHub Actions workflow on `main` installs dependencies, runs motion regression tests, generates the social image and PDF previews, builds the static export and deploys `out/` to GitHub Pages. The Pages source must remain **GitHub Actions**.

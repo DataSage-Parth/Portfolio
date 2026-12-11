@@ -6,6 +6,10 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 
-
 # Generated from the original PDFs during deployment
 public/document-previews/
+public/assets/og.png
+
+# Local Python caches
+__pycache__/
+*.py[cod]
