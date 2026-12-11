@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState,type ReactNode} from "react";
+import {useEffect,useRef,useState,type ReactNode,type RefObject} from "react";
 import Link from "next/link";
 import Matter from "matter-js";
 import {projects} from "./data";
@@ -15,7 +15,7 @@ import {tiltGravity,accelerometerGravity,waterRest,windowMotion,type WindowSampl
  *  - Grab / throw anything, click to open details
  */
 
-type Mode="hero"|"harbor"|"case";
+type Mode="hero"|"harbor"|"case"|"sail";
 type Item={slug:string;label:string;body:Matter.Body;w:number;h:number;r:number;sail:number;accent:string;img:HTMLImageElement|null;hover:number;prevFrac:number};
 type Particle={x:number;y:number;vx:number;vy:number;life:number;r:number};
 
@@ -24,7 +24,7 @@ const clamp=(v:number,a:number,b:number)=>v<a?a:v>b?b:v;
 const NAVY="#101114";
 const BASE=process.env.NEXT_PUBLIC_BASE_PATH||"";
 
-export default function WaterScene({mode,title,children,className=""}:{mode:Mode;title?:string;children?:ReactNode;className?:string}){
+export default function WaterScene({mode,title,children,className="",scroller}:{mode:Mode;title?:string;children?:ReactNode;className?:string;scroller?:RefObject<HTMLElement|null>}){
   const wrap=useRef<HTMLDivElement>(null);
   const cv=useRef<HTMLCanvasElement>(null);
   const [sel,setSel]=useState<string|null>(null);
@@ -47,12 +47,18 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     const ctx=canvas.getContext("2d");
     if(!ctx)return;
     const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const hero=mode==="hero",caseScene=mode==="case";
+    const sail=mode==="sail",hero=mode==="hero"||sail,caseScene=mode==="case";
     const {Engine,Bodies,Body,Composite}=Matter;
     const engine=Engine.create({gravity:{x:0,y:1,scale:0.001}});
 
     const STEP=6;
     let W=0,H=0,dpr=1,level=0,N=0,t=0,acc=0,last=performance.now(),raf=0,visible=true,disposed=false;
+    // Sail mode: one fixed sea behind a horizontally scrolling track.
+    // sx = track scroll position, off = how far the water has drifted (half speed = parallax), carry = leftover sub-column drift.
+    const scrollEl:HTMLElement|null=sail?scroller?.current??null:null;
+    const inputEl:HTMLElement=scrollEl||canvas;
+    let sx=scrollEl?scrollEl.scrollLeft:0,carry=0;
+    let off=reduce?0:sx*.5;
     let hg=new Float32Array(0),vl=new Float32Array(0),ld=new Float32Array(0),rd=new Float32Array(0);
     const ptr={x:-9999,y:-9999,vx:0,vy:0,active:false,touch:false};
     let items:Item[]=[];
@@ -150,7 +156,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
 
     // ── water helpers
     const surfH=(x:number)=>{const f=clamp(x/STEP,0,N-1.001);const i=f|0,a=f-i;return hg[i]*(1-a)+hg[i+1]*a};
-    const amb=(x:number)=>Math.sin(x*.011+t*1.3)*3+Math.sin(x*.027-t*.8)*1.8;
+    const amb=(x:number)=>Math.sin((x+off)*.011+t*1.3)*3+Math.sin((x+off)*.027-t*.8)*1.8;
     const surf=(x:number)=>level+surfH(x)+amb(x);
     const disturb=(x:number,amount:number,half:number)=>{
       const i0=Math.max(1,Math.floor((x-half)/STEP)),i1=Math.min(N-2,Math.ceil((x+half)/STEP));
@@ -159,6 +165,28 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     const spawn=(x:number,y:number,vx:number,vy:number,n:number)=>{
       if(reduce)return;
       for(let k=0;k<n&&parts.length<320;k++)parts.push({x:x+(Math.random()-.5)*10,y,vx:vx+(Math.random()-.5)*3,vy:vy*(.5+Math.random()*.7),life:120+Math.random()*80,r:1+Math.random()*2.4});
+    };
+
+    // ── sail scrolling
+    // Panels travel with the track, so every physics body is carried along by the scroll delta
+    // (walls included). Logos therefore stay inside the Home panel and keep their velocity.
+    // The water field drifts at half speed so the sea reads as endless.
+    const shiftField=(cols:number)=>{
+      if(!cols||N<4)return;
+      const c=Math.max(-N+1,Math.min(N-1,cols));
+      if(c>0){hg.copyWithin(0,c);vl.copyWithin(0,c);hg.fill(0,N-c);vl.fill(0,N-c)}
+      else{const k=-c;hg.copyWithin(k,0,N-k);vl.copyWithin(k,0,N-k);hg.fill(0,0,k);vl.fill(0,0,k)}
+    };
+    const applyScroll=()=>{
+      if(!scrollEl)return;
+      const next=scrollEl.scrollLeft,d=next-sx;
+      if(!d)return;
+      sx=next;
+      Composite.translate(engine.world,{x:-d,y:0},true);
+      if(reduce)return;
+      off=sx*.5;carry+=d*.5;
+      const cols=Math.trunc(carry/STEP);
+      if(cols){carry-=cols*STEP;shiftField(cols)}
     };
 
     // ── title (water-filled letters)
@@ -186,13 +214,13 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
 
     // ── build physics world
     const buildWorld=(first:boolean,previousW=W,previousH=H)=>{
-      const prev=items.map(it=>({slug:it.slug,rx:it.body.position.x/(previousW||1),ry:it.body.position.y/(previousH||1)}));
+      const prev=items.map(it=>({slug:it.slug,rx:(it.body.position.x+sx)/(previousW||1),ry:it.body.position.y/(previousH||1)}));
       Composite.clear(engine.world,false);
       walls=[
-        Bodies.rectangle(W/2,H+30,W*3,60,{isStatic:true}),
-        Bodies.rectangle(-30,H/2,60,H*8,{isStatic:true}),
-        Bodies.rectangle(W+30,H/2,60,H*8,{isStatic:true}),
-        Bodies.rectangle(W/2,-2200,W*3,60,{isStatic:true}),
+        Bodies.rectangle(W/2-sx,H+30,W*3,60,{isStatic:true}),
+        Bodies.rectangle(-30-sx,H/2,60,H*8,{isStatic:true}),
+        Bodies.rectangle(W+30-sx,H/2,60,H*8,{isStatic:true}),
+        Bodies.rectangle(W/2-sx,-2200,W*3,60,{isStatic:true}),
       ];
       const sceneProjects=caseScene?[]:projects;
       const n=sceneProjects.length;
@@ -201,8 +229,8 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       const old=new Map(items.map(i=>[i.slug,i]));
       items=sceneProjects.map((p,i)=>{
         const pr=prev.find(q=>q.slug===p.slug);
-        let x=(i+.5)/n*W+(Math.random()-.5)*20,y=hero?(reduce?level-r:-100-i*95):level-60;
-        if(!first&&pr){x=pr.rx*W;y=pr.ry*H}
+        let x=(i+.5)/n*W+(Math.random()-.5)*20-sx,y=hero?(reduce?level-r:-100-i*95):level-60;
+        if(!first&&pr){x=pr.rx*W-sx;y=pr.ry*H}
         if(first&&!hero&&!reduce)y=-80-i*70;
         const common={restitution:.22,friction:.05,frictionAir:.02,label:p.slug};
         const body=hero
@@ -373,7 +401,8 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
 
     const drawTitle=()=>{
       if(!title||!T.size)return;
-      const left=T.cx-T.w/2,top=T.cy-T.h/2;
+      const left=T.cx-T.w/2-sx,top=T.cy-T.h/2;
+      if(left+T.w<-40||left>W+40)return;
       const near=ptr.active?clamp(1-Math.abs(ptr.y-T.cy)/420,0,1):0;
       const o=T.tc,L=T.lines.length;
       if(o){
@@ -409,7 +438,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       for(let j=0;j<L;j++){
         const cy=T.cy+(j-(L-1)/2)*T.lh;
         ctx.fillStyle="rgba(255,255,255,.07)";
-        ctx.fillText(T.lines[j],T.cx,cy);ctx.strokeText(T.lines[j],T.cx,cy);
+        ctx.fillText(T.lines[j],T.cx-sx,cy);ctx.strokeText(T.lines[j],T.cx-sx,cy);
       }
       ctx.shadowBlur=0;
       // Glyphs are filled directly with the moving water texture. A solid
@@ -430,7 +459,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
           g.addColorStop(0,"rgba(255,255,255,0)");g.addColorStop(edge,"rgba(255,255,255,0)");
           g.addColorStop(Math.min(1,edge+.015),"#effffb");g.addColorStop(1,"#91c8c4");ctx.fillStyle=g;
         }
-        ctx.fillText(T.lines[j],T.cx,cy);
+        ctx.fillText(T.lines[j],T.cx-sx,cy);
       }
       ctx.restore();
     };
@@ -517,16 +546,20 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       const bg=ctx.createLinearGradient(0,level-30,0,H);
       bg.addColorStop(0,"rgba(76,155,151,.32)");bg.addColorStop(1,"rgba(8,40,43,.83)");
       ctx.fillStyle=bg;
-      wavePath(x=>level-9+(surf(x-40)-level)*.8+Math.sin(x*.02+t*1.1)*2,H);ctx.fill();
+      wavePath(x=>level-9+(surf(x-40)-level)*.8+Math.sin((x+off*.7)*.02+t*1.1)*2,H);ctx.fill();
 
       // light shafts
       ctx.save();
+      const shaftShift=((off*.45)%W+W)%W;
       for(let k=0;k<5;k++){
-        const x0=W*(.08+k*.21)+Math.sin(t*.3+k*1.7)*34,w0=36+(k%3)*18;
+        const w0=36+(k%3)*18;
         const lg=ctx.createLinearGradient(0,level,0,H);
         lg.addColorStop(0,"rgba(163,245,224,.20)");lg.addColorStop(1,"rgba(255,255,255,0)");
         ctx.fillStyle=lg;
-        ctx.beginPath();ctx.moveTo(x0,level);ctx.lineTo(x0+w0,level);ctx.lineTo(x0+w0*2.4-90,H);ctx.lineTo(x0-w0*1.4-90,H);ctx.closePath();ctx.fill();
+        for(const wrapped of [0,W]){
+          const x0=W*(.08+k*.21)+Math.sin(t*.3+k*1.7)*34-shaftShift+wrapped;
+          ctx.beginPath();ctx.moveTo(x0,level);ctx.lineTo(x0+w0,level);ctx.lineTo(x0+w0*2.4-90,H);ctx.lineTo(x0-w0*1.4-90,H);ctx.closePath();ctx.fill();
+        }
       }
       ctx.restore();
 
@@ -537,39 +570,45 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       // seaweed
       ctx.lineCap="round";
       for(const w of weeds){
-        const x=w.x*W,hh=w.h*(H/700>1?1.2:1);
+        const bx=((w.x*W-off*.6)%W+W)%W,hh=w.h*(H/700>1?1.2:1);
         ctx.strokeStyle="rgba(105,145,75,.75)";ctx.lineWidth=5;
-        ctx.beginPath();ctx.moveTo(x,H+2);
-        ctx.bezierCurveTo(x+Math.sin(t*1.2+w.p)*14,H-hh*.35,x-Math.sin(t*1.1+w.p)*16,H-hh*.7,x+Math.sin(t*1.3+w.p)*18,H-hh);
-        ctx.stroke();
+        for(const x of [bx,bx-W,bx+W]){
+          if(x<-40||x>W+40)continue;
+          ctx.beginPath();ctx.moveTo(x,H+2);
+          ctx.bezierCurveTo(x+Math.sin(t*1.2+w.p)*14,H-hh*.35,x-Math.sin(t*1.1+w.p)*16,H-hh*.7,x+Math.sin(t*1.3+w.p)*18,H-hh);
+          ctx.stroke();
+        }
       }
       // caustics
       ctx.fillStyle="rgba(255,255,255,.08)";
       for(let k=0;k<16;k++){
-        const x=((k*W/16+t*(k%2?14:-10))%W+W)%W,y=level+40+((k*53)%Math.max(60,H*.28));
+        const x=((k*W/16+t*(k%2?14:-10)-off*.8)%(W+120)+(W+120))%(W+120)-60,y=level+40+((k*53)%Math.max(60,H*.28));
         ctx.beginPath();ctx.ellipse(x,y,26+(k%4)*10,3,0,0,Math.PI*2);ctx.fill();
       }
       // bubbles
       ctx.fillStyle="rgba(155,232,222,.35)";
       for(const b of bubbles){
         b.y-=b.s*.0016;if(b.y<0)b.y=1;
-        const x=b.x*W+Math.sin(t*1.3+b.p)*8,y=level+8+b.y*(H-level-10);
+        const x=((b.x*W-off*.7)%(W+40)+(W+40))%(W+40)-20+Math.sin(t*1.3+b.p)*8,y=level+8+b.y*(H-level-10);
         if(y<surf(x)+4)continue;
         ctx.beginPath();ctx.arc(x,y,b.r,0,Math.PI*2);ctx.fill();
       }
       // fish
       for(const f of fish){
-        const x=f.nx*W,vx=f.vx||f.dir;
+        const bx=((f.nx*W-off*.35)%W+W)%W,vx=f.vx||f.dir;
         const dirn=vx>=0?1:-1;
-        const y=Math.max(surf(x)+22,level+30+f.d*(H-level-80)+Math.sin(t*1.4+f.p)*8);
-        ctx.save();ctx.translate(x,y);ctx.scale(dirn,1);
-        ctx.fillStyle=FISH_COL[f.hue];ctx.globalAlpha=.9;
-        const s=f.size,wag=Math.sin(t*9+f.p)*s*.3;
-        ctx.beginPath();ctx.ellipse(0,0,s,s*.48,0,0,Math.PI*2);ctx.fill();
-        ctx.beginPath();ctx.moveTo(-s*.8,0);ctx.lineTo(-s*1.6,-s*.5+wag);ctx.lineTo(-s*1.6,s*.5+wag);ctx.closePath();ctx.fill();
-        ctx.fillStyle="#101114";ctx.globalAlpha=1;
-        ctx.beginPath();ctx.arc(s*.5,-s*.1,s*.09,0,Math.PI*2);ctx.fill();
-        ctx.restore();
+        for(const x of [bx,bx-W,bx+W]){
+          if(x<-48||x>W+48)continue;
+          const y=Math.max(surf(x)+22,level+30+f.d*(H-level-80)+Math.sin(t*1.4+f.p)*8);
+          ctx.save();ctx.translate(x,y);ctx.scale(dirn,1);
+          ctx.fillStyle=FISH_COL[f.hue];ctx.globalAlpha=.9;
+          const s=f.size,wag=Math.sin(t*9+f.p)*s*.3;
+          ctx.beginPath();ctx.ellipse(0,0,s,s*.48,0,0,Math.PI*2);ctx.fill();
+          ctx.beginPath();ctx.moveTo(-s*.8,0);ctx.lineTo(-s*1.6,-s*.5+wag);ctx.lineTo(-s*1.6,s*.5+wag);ctx.closePath();ctx.fill();
+          ctx.fillStyle="#101114";ctx.globalAlpha=1;
+          ctx.beginPath();ctx.arc(s*.5,-s*.1,s*.09,0,Math.PI*2);ctx.fill();
+          ctx.restore();
+        }
       }
 
       // items
@@ -638,6 +677,9 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       }
       return null;
     };
+    // Over panel content the cursor stays whatever that content asks for; only buoys override it.
+    const setCursor=(c:string)=>{inputEl.style.cursor=sail&&c==="default"?"":c};
+    const INTERACTIVE="a,button,summary,input,textarea,select,label,[data-no-water]";
     const rel=(e:PointerEvent)=>{const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
     const onMove=(e:PointerEvent)=>{
       const p=rel(e);
@@ -645,37 +687,41 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       ptr.x=p.x;ptr.y=p.y;ptr.touch=e.pointerType==="touch";
       if(!ptr.touch||drag)ptr.active=true;
       if(drag)drag.moved=Math.max(drag.moved,Math.hypot(p.x-drag.sx,p.y-drag.sy));
-      else{hover=hit(p.x,p.y);canvas.style.cursor=hover?"pointer":"default"}
+      else{hover=hit(p.x,p.y);setCursor(hover?"pointer":"default")}
     };
     const onDown=(e:PointerEvent)=>{
       const p=rel(e);ptr.x=p.x;ptr.y=p.y;ptr.touch=e.pointerType==="touch";ptr.active=true;
+      // Links and buttons inside panels keep their own clicks; only open water can start a drag.
+      if(sail&&(e.target as Element|null)?.closest?.(INTERACTIVE))return;
       const it=hit(p.x,p.y);
       if(it){
         drag={it,ox:p.x-it.body.position.x,oy:p.y-it.body.position.y,sx:p.x,sy:p.y,t0:performance.now(),moved:0};
-        canvas.setPointerCapture(e.pointerId);canvas.style.cursor="grabbing";
+        inputEl.setPointerCapture(e.pointerId);setCursor("grabbing");
       }
     };
     const onUp=(e:PointerEvent)=>{
       if(drag){
         const d=drag;drag=null;
         if(d.moved<9&&performance.now()-d.t0<600)setSel(prev=>prev===d.it.slug?null:d.it.slug);
-        try{canvas.releasePointerCapture(e.pointerId)}catch{}
+        try{inputEl.releasePointerCapture(e.pointerId)}catch{}
       }
       if(e.pointerType==="touch")ptr.active=false;
-      canvas.style.cursor=hover?"pointer":"default";
+      setCursor(hover?"pointer":"default");
     };
     const onLeave=()=>{ptr.active=false;hover=null;ptr.x=-9999};
-    canvas.addEventListener("pointermove",onMove);
-    canvas.addEventListener("pointerdown",onDown);
-    canvas.addEventListener("pointerup",onUp);
-    const onCancel=()=>{drag=null;ptr.active=false;hover=null;canvas.style.cursor="default"};
-    canvas.addEventListener("pointercancel",onCancel);
-    canvas.addEventListener("pointerleave",onLeave);
+    inputEl.addEventListener("pointermove",onMove);
+    inputEl.addEventListener("pointerdown",onDown);
+    inputEl.addEventListener("pointerup",onUp);
+    const onCancel=()=>{drag=null;ptr.active=false;hover=null;setCursor("default")};
+    inputEl.addEventListener("pointercancel",onCancel);
+    inputEl.addEventListener("pointerleave",onLeave);
 
     const ro=new ResizeObserver(()=>{resize();if(reduce&&!raf)raf=requestAnimationFrame(loop)});
     ro.observe(wrapEl);
     const io=new IntersectionObserver(es=>{visible=es[0]?.isIntersecting??true});
     io.observe(wrapEl);
+    const onScroll=()=>{applyScroll();if(reduce&&!raf)raf=requestAnimationFrame(loop)};
+    if(scrollEl&&reduce)scrollEl.addEventListener("scroll",onScroll,{passive:true});
     resize();
 
     // test hook (harmless in production): lets automated checks read scene state
@@ -685,6 +731,9 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       if(disposed)return;
       raf=requestAnimationFrame(loop);
       const elapsed=now-last,dt=Math.min(100,elapsed);last=now;
+      applyScroll();
+      // The project card belongs to the Home panel: close it once the Home panel has moved away.
+      if(sail&&selRef.current&&sx>W*.3)setSel(null);
       if(!visible||document.hidden){lastWindow=null;windowX=0;windowY=0;return}
       if(!reduce){
         // A restored desktop browser window exposes its screen coordinates.
@@ -704,9 +753,9 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     raf=requestAnimationFrame(loop);
 
     return()=>{
-      disposed=true;stopTilt();tiltAction.current=()=>{};document.removeEventListener("visibilitychange",onVisibility);cancelAnimationFrame(raf);ro.disconnect();io.disconnect();
-      canvas.removeEventListener("pointermove",onMove);canvas.removeEventListener("pointerdown",onDown);
-      canvas.removeEventListener("pointerup",onUp);canvas.removeEventListener("pointercancel",onCancel);canvas.removeEventListener("pointerleave",onLeave);
+      disposed=true;stopTilt();tiltAction.current=()=>{};document.removeEventListener("visibilitychange",onVisibility);cancelAnimationFrame(raf);ro.disconnect();io.disconnect();scrollEl?.removeEventListener("scroll",onScroll);
+      inputEl.removeEventListener("pointermove",onMove);inputEl.removeEventListener("pointerdown",onDown);
+      inputEl.removeEventListener("pointerup",onUp);inputEl.removeEventListener("pointercancel",onCancel);inputEl.removeEventListener("pointerleave",onLeave);
       Composite.clear(engine.world,false);Engine.clear(engine);
     };
   },[mode,title]);

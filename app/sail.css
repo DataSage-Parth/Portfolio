@@ -1,0 +1,92 @@
+/* ── Sail: horizontal sections over one endless sea ───────────────────────────
+   Without JavaScript (no html.js class) the home page is a normal vertical stack.
+   With it, panels sit side by side in a native scroll-snap track and the water
+   canvas behind them is driven by the track's scroll position. */
+
+.scene-sail{background:radial-gradient(ellipse at 50% 0%,#24292b 0%,#15191b 58%,#101617 100%);min-height:calc(100svh - 62px)}
+.sail-track{position:relative}
+.sail-panel{position:relative}
+.sail-page{padding-top:clamp(28px,5vw,56px);padding-bottom:48px;position:relative;z-index:2}
+.sail-controls{display:none}
+.scene-sail .scene-canvas{pointer-events:none}
+.sail-panel-home{min-height:calc(100svh - 62px)}
+.sail-panel-home .hero-copy{min-height:620px}
+html:not(.js) .sail-panel .free-shark-track{display:none}
+/* No JavaScript means no canvas title: show the real heading and drop the cursor hint. */
+html:not(.js) .sail-panel-home .hero-copy{min-height:0;padding-block:56px 40px;gap:20px}
+html:not(.js) .sail-panel-home h1.sr-only{position:static;width:auto;height:auto;margin:0;clip:auto;clip-path:none;overflow:visible;white-space:normal;padding-top:84px;font-size:clamp(48px,11vw,120px);font-weight:800;letter-spacing:-.06em;line-height:.95;text-align:center}
+html:not(.js) .sail-panel-home .hint{display:none}
+.sail-redirect{padding-block:64px;min-height:50vh}
+.sail-redirect h1{font-size:clamp(34px,6vw,58px);letter-spacing:-.05em;margin:10px 0 14px}
+
+/* The tilt control belongs to the Home panel's buoys; hide it while another panel is showing. */
+html.js .scene-sail:not(:has(.sail-panel-home:not([inert]))) .water-tilt-controls{display:none}
+
+/* contact signals (replace the floating link buoys) */
+.sail-signals{list-style:none;margin:6px 0 26px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px}
+.sail-signals a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 10px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(150deg,#243638,#182223);color:#e6f5f1;font-size:14px;font-weight:650;box-shadow:inset 0 1px 0 #b2e5df1c;transition:transform .2s ease,border-color .2s ease}
+.sail-signals a:hover{text-decoration:none;transform:translateY(-2px);border-color:#9be8de80}
+
+/* ── JavaScript on: the horizontal track ─────────────────────────────────── */
+html.js body:has(.sail){height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+html.js body:has(.sail) header{flex:none}
+html.js body:has(.sail) main{flex:1 1 auto;min-height:0;position:relative}
+html.js body:has(.sail) footer{display:none}
+
+html.js .scene-sail{position:absolute;inset:0;height:auto;min-height:0}
+
+html.js .sail-track{
+  position:absolute;inset:0;z-index:1;
+  display:flex;overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;scroll-behavior:auto;
+  overscroll-behavior-x:contain;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+html.js .sail-track::-webkit-scrollbar{display:none}
+
+/* Each panel is exactly one viewport wide and keeps everything it draws to itself. */
+html.js .sail-panel{
+  position:relative;flex:0 0 100%;width:100%;height:100%;
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  contain:layout paint;
+  scroll-snap-align:start;scroll-snap-stop:always;
+  scrollbar-width:thin;scrollbar-color:#ffffff30 transparent;
+}
+html.js .sail-panel-home{min-height:0;overflow:hidden}
+html.js .sail-panel-home .hero-copy{min-height:0}
+html.js .sail-panel-home{user-select:none;-webkit-user-select:none}
+/* A thin strip on the first panel's left edge so iOS back-swipe is never mistaken for a pan. */
+html.js .sail-panel-home::before{content:"";position:absolute;left:0;top:0;bottom:0;width:16px;z-index:3;touch-action:none}
+
+/* The controls dock lives below the panel content. */
+/* Focus is moved to a panel's heading after a navigation; the heading is not interactive, so no ring. */
+.sail-panel [tabindex="-1"]:focus{outline:none}
+html.js .sail-page{padding-bottom:116px}
+html.js .scene-sail .hero-cta{bottom:84px}
+html.js .scene-sail .boat-card{bottom:80px}
+
+html.js .sail-controls{
+  position:absolute;z-index:6;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
+  display:flex;align-items:center;gap:10px;padding:6px;border-radius:999px;
+  background:rgba(8,14,15,.9);border:1px solid #b8e8df40;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px #0006;
+}
+.sail-step{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:42px;min-height:42px;padding:0 14px;border-radius:999px;border:1px solid #ffffff33;background:#ffffff14;color:#f4f4f5;font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+.sail-step:hover:not(:disabled){filter:brightness(1.15)}
+.sail-step:disabled{opacity:.35;cursor:default}
+.sail-next{background:#fff;border-color:#fff;color:#050505}
+.sail-dots{display:flex;align-items:center;gap:10px;list-style:none;margin:0;padding:0 6px}
+.sail-dot{position:relative;width:10px;height:10px;padding:0;border-radius:50%;border:1px solid #ffffff90;background:transparent;cursor:pointer;transition:transform .2s ease,background-color .2s ease}
+.sail-dot::after{content:"";position:absolute;inset:-5px}
+.sail-dot.is-active{background:#9be8de;border-color:#9be8de;transform:scale(1.3)}
+
+@media(max-width:560px){
+  html.js .sail-controls{gap:6px;padding:5px}
+  .sail-step{min-width:44px;min-height:44px;padding:0 12px}
+  .sail-next-label{display:none}
+  .sail-dots{gap:8px;padding:0 4px}
+  html.js .sail-page{padding-inline:18px;padding-bottom:120px}
+}
+@media(prefers-reduced-motion:reduce){
+  .sail-dot,.sail-signals a{transition:none}
+}
