@@ -425,3 +425,24 @@ main:has(>.ocean-voyage){padding-bottom:0}
   width:min(460px,calc(100% - var(--fisher-chat-offset) - 24px));
  }
 }
+
+/* Same-URL views: mount only the open project or resume, above the ocean. */
+.voyage-overlay{width:min(calc(100% - 28px),1120px);max-width:100%;max-height:92dvh;margin:auto;padding:0;border:1px solid #a5d4ca66;border-radius:20px;background:#15191b;color:var(--ink);overflow:auto;overscroll-behavior:contain;box-shadow:0 20px 80px #0009}
+.voyage-overlay::backdrop{background:#081112b8;backdrop-filter:blur(5px)}
+.voyage-overlay-bar{position:sticky;top:0;z-index:12;background:#1a2c2e;display:flex;align-items:center;justify-content:space-between;padding:8px 20px;border-bottom:1px solid var(--line);font-weight:650}
+.voyage-overlay-close{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;color:#fff;background:#122123;font-size:25px;cursor:pointer}
+.voyage-overlay .case-sea.fullbleed{width:100%;margin-inline:0}
+.voyage-overlay .case-intro,.voyage-overlay .case-next,.voyage-overlay .resume-preview-shell{width:calc(100% - 40px)}
+body:has(.voyage-overlay[open]){overflow:hidden}
+@media(max-width:760px){
+ body:has(.ocean-voyage) header{position:sticky}
+ .voyage-overlay{width:calc(100% - 16px);max-height:94dvh;border-radius:14px}
+ .voyage-overlay-bar{padding:6px 12px}
+ .voyage-overlay .case-intro,.voyage-overlay .case-next,.voyage-overlay .resume-preview-shell{width:calc(100% - 24px)}
+}
+@media print{
+ body:has(.voyage-overlay[data-overlay="resume"][open]) .ocean-voyage{display:none!important}
+ .voyage-overlay[data-overlay="resume"][open]{position:static;display:block;width:100%;max-width:none;max-height:none;overflow:visible;border:0;box-shadow:none;background:white;color:black}
+ .voyage-overlay[data-overlay="resume"][open]::backdrop,.voyage-overlay[data-overlay="resume"] .voyage-overlay-bar{display:none}
+ body:has(.voyage-overlay[data-overlay="resume"][open]){overflow:visible}
+}

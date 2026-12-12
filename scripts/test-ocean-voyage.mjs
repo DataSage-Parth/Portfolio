@@ -111,7 +111,7 @@ try{
    await page.screenshot({path:"voyage-checks/desktop-traveling-wave.png"});
    await settle("about");
    await page.waitForFunction(()=>!document.querySelector(".ocean-voyage").dataset.voyageTravel);
-   assert.equal(new URL(page.url()).hash,"#about");
+   assert.equal(page.url(),url);
    await page.waitForTimeout(220);
    await page.mouse.wheel(0,-600);await settle("home");
    await page.waitForFunction(()=>!document.querySelector(".ocean-voyage").dataset.voyageTravel);
@@ -138,7 +138,7 @@ try{
   await page.mouse.click(buoy.x,buoy.y);
   if(!mobile)await page.waitForFunction(()=>document.querySelector("#home .scene").__scene.clickedBuoy()==="about");
   await settle("about");
-  assert.equal(new URL(page.url()).hash,"#about");
+  assert.equal(page.url(),url);
   await page.getByRole("button",{name:"Say hi to the fisherman"}).click();
   if(!mobile){
    const geometry=await page.locator("#about .fisherman-dialogue").evaluate(el=>{
@@ -151,13 +151,34 @@ try{
 
   await page.getByRole("button",{name:"Who is Parth Sharma?"}).click();
   await page.getByRole("link",{name:"Wanna connect?"}).click();await settle("contact");
-  assert.equal(new URL(page.url()).hash,"#contact");
+  assert.equal(page.url(),url);
   assert.ok(await page.locator("#contact .resume-rock").isVisible());
   await page.locator("header").getByRole("link",{name:"Achievements",exact:true}).click();await settle("achievements");
   await page.locator("#achievements .achievement-buoy").first().click({force:true});
   await page.locator("#achievements dialog[open]").waitFor({state:"visible"});
   await page.locator("#achievements dialog").getByRole("button",{name:"Close details"}).click();
   await page.locator("#achievements dialog[open]").waitFor({state:"hidden"});
+  await page.evaluate(()=>{window.__sameDocumentMarker="alive"});
+  await page.locator("header .navresume").click();
+  await page.locator('.voyage-overlay[data-overlay="resume"][open]').waitFor({state:"visible"});
+  assert.equal(page.url(),url);
+  assert.ok(await page.locator(".voyage-overlay .resume-paper").count());
+  await page.keyboard.press("Escape");
+  await page.locator(".voyage-overlay[open]").waitFor({state:"hidden"});
+  await page.locator("header").getByRole("link",{name:"Projects",exact:true}).click();await settle("projects");
+  await page.locator("#projects .voyage-details-trigger").click();
+  await page.locator("#projects dialog[open] a[href*='/projects/wayfinder']").first().click();
+  await page.locator('.voyage-overlay[data-overlay="project:wayfinder"][open]').waitFor({state:"visible"});
+  assert.equal(page.url(),url);
+  assert.equal(await page.locator(".voyage-overlay h1").first().textContent(),"Wayfinder");
+  await page.locator(".voyage-overlay").getByRole("button",{name:"Architecture",exact:true}).click({force:true});
+  await page.locator(".voyage-overlay .case-architecture").waitFor({state:"visible"});
+  await page.locator(".voyage-overlay").getByRole("link",{name:"Next project"}).click();
+  await page.locator('.voyage-overlay[data-overlay="project:vivavault"][open]').waitFor({state:"visible"});
+  assert.equal(page.url(),url);
+  await page.locator(".voyage-overlay-close").click();
+  await page.locator(".voyage-overlay[open]").waitFor({state:"hidden"});
+  assert.equal(await page.evaluate(()=>window.__sameDocumentMarker),"alive");
   await page.goto(url+"projects/");assert.equal(await page.locator(".ocean-voyage").count(),0);assert.ok(await page.locator(".harbor-lighthouse").count());
   await page.goto(url+"projects/wayfinder/");assert.equal(await page.locator("h1").first().textContent(),"Wayfinder");
   await page.goto(url+"resume/");assert.ok(await page.locator(".resume-paper").count());

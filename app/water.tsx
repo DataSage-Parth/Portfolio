@@ -697,7 +697,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
             const destination=sectionBuoys.find(b=>b.slug===d.it.slug);
             if(destination){
               if(horizontalVoyage){clickedBuoy=d.it.slug;clickedUntil=performance.now()+1200;if(reduce&&!raf)raf=requestAnimationFrame(loop)}
-              if(voyage&&destination.slug!=="resume")window.dispatchEvent(new CustomEvent("voyage:navigate",{detail:destination.slug}));
+              if(voyage)window.dispatchEvent(new CustomEvent("voyage:navigate",{detail:destination.slug}));
               else if(horizontalVoyage){window.clearTimeout(resumeTimer);resumeTimer=window.setTimeout(()=>window.location.assign(BASE+destination.href),250)}
               else window.location.assign(BASE+destination.href);
             }

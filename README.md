@@ -38,3 +38,5 @@ The GitHub Actions workflow on `main` installs dependencies, runs motion regress
 
 ## Ocean journey
 The landing route joins the six original ocean scenes in the order Home, About, Harbor, Community, Achievements and Contact. Desktop wheel/trackpad movement travels horizontally; phones scroll vertically with a scroll-linked water spill into the next chapter. A shared boundary network blends the neighboring wave surfaces on desktop, while each scene keeps its original interactive objects. Section navigation uses hash links; individual pages, case files and the résumé remain available at their existing URLs. Each scene has an accessible details dialog for its original longer content.
+
+The main ocean voyage now keeps the address at `/Portfolio/`: sections, all six case files and the résumé open without leaving the document. Browser history state tracks navigation without fragments; legacy routes remain available for bookmarks, and PDF downloads/external links retain their normal behavior.

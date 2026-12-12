@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,type ReactNode} from "react";
+import {projects} from "./data";
 
 export const voyageIds=["home","about","projects","community","achievements","contact"] as const;
 const desktopQuery="(min-width: 761px) and (hover: hover) and (pointer: fine)";
@@ -12,6 +13,14 @@ export default function OceanVoyage({children}:{children:ReactNode}){
   const panels=Array.from(track.querySelectorAll<HTMLElement>("[data-voyage-chapter]"));
   const media=window.matchMedia(desktopQuery),reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
   const base=process.env.NEXT_PUBLIC_BASE_PATH||"";
+  const rootURL=base+"/";
+  const overlayKeys=new Set(["resume",...projects.map(p=>"project:"+p.slug)]);
+  const showOverlay=(id:string|null)=>window.dispatchEvent(new CustomEvent("voyage:overlay",{detail:id}));
+  const writeHistory=(chapter:string,overlay:string|null,replace=false)=>{
+   const state={...window.history.state,portfolioChapter:chapter,portfolioOverlay:overlay};
+   if(replace)window.history.replaceState(state,"",rootURL);
+   else window.history.pushState(state,"",rootURL);
+  };
   let desktop=media.matches,raf=0,lastPosition=0,lastTime=0,active="",initialized=false;
   let travelRaf=0,travelTarget="",lastWheel=0,wheelUsed=false,wheelSum=0,measuredWidth=track.clientWidth;
   const clearWave=()=>{delete track.dataset.voyageWaveCenter;delete track.dataset.voyageWaveStrength;delete track.dataset.voyageWaveDirection;delete track.dataset.voyageTravel};
@@ -66,14 +75,38 @@ export default function OceanVoyage({children}:{children:ReactNode}){
   };
   const go=(id:string,write=false,instant=false)=>{
    const panel=panels.find(p=>p.id===id);if(!panel)return false;
-   if(write&&window.location.hash!=="#"+id)window.history.pushState(window.history.state,"","#"+id);
+   if(write){
+    const state=window.history.state;
+    if(state?.portfolioChapter!==id||state?.portfolioOverlay||window.location.hash)writeHistory(id,null);
+    showOverlay(null);
+   }
    const behavior:ScrollBehavior=instant||reduced.matches?"instant":"smooth";
    if(desktop)sailTo(panel,instant);
    else window.scrollTo({top:window.scrollY+panel.getBoundingClientRect().top-headerHeight(),behavior});
    schedule();return true;
   };
-  const onNavigate=(e:Event)=>go((e as CustomEvent<string>).detail,true);
-  const onLocation=()=>{const id=window.location.hash.slice(1)||"home";go(id,false,true)};
+  const openOverlay=(id:string)=>{
+   if(!overlayKeys.has(id))return;
+   const chapter=active||window.history.state?.portfolioChapter||"home";
+   if(window.history.state?.portfolioOverlay!==id)writeHistory(chapter,id);
+   showOverlay(id);
+  };
+  const onCloseOverlay=()=>{
+   if(window.history.state?.portfolioOverlay)writeHistory(active||window.history.state.portfolioChapter||"home",null,true);
+   showOverlay(null);
+  };
+  const onNavigate=(e:Event)=>{
+   const id=(e as CustomEvent<string>).detail;
+   if(overlayKeys.has(id))openOverlay(id);else go(id,true);
+  };
+  const onLocation=()=>{
+   const state=window.history.state,hash=window.location.hash.slice(1);
+   const id=panels.some(p=>p.id===hash)?hash:state?.portfolioChapter||"home";
+   const overlay=overlayKeys.has(state?.portfolioOverlay)?state.portfolioOverlay:null;
+   go(id,false,true);
+   showOverlay(overlay);
+   if(hash||!state?.portfolioChapter)writeHistory(id,overlay,true);
+  };
   const resize=()=>{
    const old=desktop;desktop=media.matches;measure();
    if(old!==desktop||Math.abs(measuredWidth-track.clientWidth)>1){const target=travelTarget;stopTravel();measuredWidth=track.clientWidth;if(old===desktop&&desktop&&target)go(target,false,true)}
@@ -84,16 +117,17 @@ export default function OceanVoyage({children}:{children:ReactNode}){
    if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
    const a=e.target instanceof Element?e.target.closest<HTMLAnchorElement>("a[href]"):null;
    if(!a||a.hasAttribute("download")||(a.target&&a.target!=="_self"))return;
-   if(!track.contains(a)&&!header?.contains(a))return;
+   if(!track.contains(a)&&!header?.contains(a)&&!a.closest(".voyage-overlay"))return;
    const url=new URL(a.href,window.location.href);
    if(url.origin!==location.origin)return;
    const path=url.pathname.replace(/\/$/,"")||"/",root=base||"/";
    const rel=path===root?"/":base&&path.startsWith(base+"/")?path.slice(base.length):path;
    const id=rel==="/"?url.hash.slice(1)||"home":rel.slice(1);
-   if(!panels.some(p=>p.id===id))return;
+   const overlay=id==="resume"?"resume":id.startsWith("projects/")?"project:"+id.slice(9):null;
+   if(!panels.some(p=>p.id===id)&&!(overlay&&overlayKeys.has(overlay)))return;
    e.preventDefault();
-   const dialog=a.closest("dialog");if(dialog?.open)dialog.close();
-   go(id,true);
+   const dialog=a.closest("dialog");if(dialog?.open&&!dialog.classList.contains("voyage-overlay"))dialog.close();
+   if(overlay)openOverlay(overlay);else go(id,true);
   };
   const wheel=(e:WheelEvent)=>{
    if(!desktop||e.ctrlKey||e.metaKey||e.defaultPrevented)return;
@@ -127,10 +161,10 @@ export default function OceanVoyage({children}:{children:ReactNode}){
   media.addEventListener("change",resize);reduced.addEventListener("change",onMotionPreference);
   track.addEventListener("scroll",schedule,{passive:true});window.addEventListener("scroll",schedule,{passive:true});
   window.addEventListener("resize",resize);window.addEventListener("popstate",onLocation);window.addEventListener("hashchange",onLocation);
-  window.addEventListener("voyage:navigate",onNavigate);document.addEventListener("click",click,true);track.addEventListener("wheel",wheel,{passive:false});track.addEventListener("keydown",key);
-  if(location.hash&&panels.some(p=>p.id===location.hash.slice(1)))requestAnimationFrame(onLocation);
+  window.addEventListener("voyage:navigate",onNavigate);window.addEventListener("voyage:close-overlay",onCloseOverlay);document.addEventListener("click",click,true);track.addEventListener("wheel",wheel,{passive:false});track.addEventListener("keydown",key);
+  const initialFrame=requestAnimationFrame(onLocation);
   schedule();
-  return()=>{stopTravel();cancelAnimationFrame(raf);ro.disconnect();media.removeEventListener("change",resize);reduced.removeEventListener("change",onMotionPreference);track.removeEventListener("scroll",schedule);window.removeEventListener("scroll",schedule);window.removeEventListener("resize",resize);window.removeEventListener("popstate",onLocation);window.removeEventListener("hashchange",onLocation);window.removeEventListener("voyage:navigate",onNavigate);document.removeEventListener("click",click,true);track.removeEventListener("wheel",wheel);track.removeEventListener("keydown",key)};
+  return()=>{stopTravel();cancelAnimationFrame(initialFrame);cancelAnimationFrame(raf);ro.disconnect();media.removeEventListener("change",resize);reduced.removeEventListener("change",onMotionPreference);track.removeEventListener("scroll",schedule);window.removeEventListener("scroll",schedule);window.removeEventListener("resize",resize);window.removeEventListener("popstate",onLocation);window.removeEventListener("hashchange",onLocation);window.removeEventListener("voyage:navigate",onNavigate);window.removeEventListener("voyage:close-overlay",onCloseOverlay);document.removeEventListener("click",click,true);track.removeEventListener("wheel",wheel);track.removeEventListener("keydown",key)};
  },[]);
  return <div ref={trackRef} className="ocean-voyage" tabIndex={0} role="region" aria-label="Portfolio ocean journey — scroll to explore">{children}</div>
 }
