@@ -57,10 +57,10 @@ try{
    await page.mouse.move(10,10);
    const navStyles=await page.locator("header .navlinks a:not(.navresume)").evaluateAll(links=>links.map(el=>{
     const s=getComputedStyle(el),r=el.getBoundingClientRect();
-    return {width:r.width,height:r.height,border:s.borderColor,radius:s.borderRadius,background:s.backgroundColor,weight:s.fontWeight};
+    return {height:r.height,border:s.borderWidth,background:s.backgroundColor,weight:s.fontWeight};
    }));
    assert.equal(navStyles.length,5);
-   for(const style of navStyles)assert.deepEqual(style,navStyles[0]);
+   for(const style of navStyles){assert.deepEqual(style,navStyles[0]);assert.equal(style.border,"0px");assert.equal(style.background,"rgba(0, 0, 0, 0)")};
    const resumeStyle=await page.locator("header .navresume").evaluate(el=>getComputedStyle(el).backgroundColor);
    assert.notEqual(resumeStyle,navStyles[0].background);
 
