@@ -90,7 +90,7 @@ export default function AchievementsContent({journey=false}:{journey?:boolean}={
         {certificatePages.length>0?<DocumentPreview pages={certificatePages} label="Solo Singing winner certificate"/>:<p><a href={documentUrl(singingCertificate)} target="_blank" rel="noopener noreferrer">Open certificate PDF ↗</a></p>}
         <div className="actions"><a className="button secondary" href={documentUrl(singingCertificate)} download="Parth_Solo_Singing_Certificate.pdf">Download certificate ↓</a></div>
        </details>:<p className="certificate-status">Certificate received · PDF upload pending</p>}
-      </div>:<><p className="certificate-status">Certificate awaited</p>{a.title.includes("Cynthia")&&<Link className="button secondary" href="/projects/cynthia-gauntlet">Explore the hackathon project →</Link>}</>}
+      </div>:<>{a.title.includes("Cynthia")&&<Link className="button secondary" href="/projects/cynthia-gauntlet">Explore the hackathon project →</Link>}</>}
      </div>
     </article>
    })}

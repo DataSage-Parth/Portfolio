@@ -63,12 +63,19 @@ try{
    assert.notEqual(resumeStyle,navStyles[0].background);
 
    if(mobile){
-    const nav=page.locator("header .navlinks");
-    assert.ok(await nav.evaluate(el=>el.scrollWidth>el.clientWidth),"Mobile navigation should remain horizontally scrollable");
-    await nav.evaluate(el=>{el.scrollLeft=el.scrollWidth});
-    await page.locator("header .navresume").scrollIntoViewIfNeeded();
-    assert.ok(await page.locator("header .navresume").evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}));
-    await nav.evaluate(el=>{el.scrollLeft=0});
+    for(const width of [320,360,375,390,430]){
+     await page.setViewportSize({width,height:844});
+     await page.waitForFunction(()=>{
+      const nav=document.querySelector("header .navlinks");
+      if(!nav||nav.scrollWidth>nav.clientWidth+1)return false;
+      return [...nav.querySelectorAll("a")].every(el=>{
+       const r=el.getBoundingClientRect();
+       return r.left>=0&&r.right<=window.innerWidth+1&&r.height>=44&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      });
+     },null,{timeout:8000});
+     assert.equal(await page.locator("header .navlinks a").count(),6);
+    }
+    await page.setViewportSize({width:390,height:844});
    }
    await page.locator("header").screenshot({path:"voyage-checks/"+(mobile?"mobile":"desktop")+"-water-navbar.png",animations:"disabled"});
   }
@@ -156,6 +163,8 @@ try{
   await page.locator("header").getByRole("link",{name:"Achievements",exact:true}).click();await settle("achievements");
   await page.locator("#achievements .achievement-buoy").first().click({force:true});
   await page.locator("#achievements dialog[open]").waitFor({state:"visible"});
+  assert.equal(await page.locator("#achievements").getByText("Certificate awaited",{exact:true}).count(),0);
+  assert.ok(await page.locator("#achievements").getByText("Explore the hackathon project",{exact:false}).count());
   await page.locator("#achievements dialog").getByRole("button",{name:"Close details"}).click();
   await page.locator("#achievements dialog[open]").waitFor({state:"hidden"});
   await page.evaluate(()=>{window.__sameDocumentMarker="alive"});
