@@ -423,3 +423,13 @@ main:has(>.ocean-voyage){padding-bottom:0}
 @media(min-width:1100px) and (hover:hover) and (pointer:fine){
  .ocean-header .navlinks a:not(.navresume){width:112px}
 }
+
+/* Keep the conversation beside the fisherman, not across the ocean. */
+@media(min-width:761px) and (hover:hover) and (pointer:fine){
+ .about-ocean-page .fisherman-dialogue{
+  --fisher-chat-offset:calc(clamp(230px,27vw,420px) * .55 + 16px);
+  left:auto;
+  right:var(--fisher-chat-offset);
+  width:min(460px,calc(100% - var(--fisher-chat-offset) - 24px));
+ }
+}

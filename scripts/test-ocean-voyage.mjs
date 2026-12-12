@@ -134,6 +134,15 @@ try{
   await settle("about");
   assert.equal(new URL(page.url()).hash,"#about");
   await page.getByRole("button",{name:"Say hi to the fisherman"}).click();
+  if(!mobile){
+   const geometry=await page.locator("#about .fisherman-dialogue").evaluate(el=>{
+    const panel=el.getBoundingClientRect(),fisher=el.parentElement.querySelector(".about-fisherman").getBoundingClientRect();
+    return {gap:fisher.left+fisher.width*.45-panel.right,left:panel.left};
+   });
+   assert.ok(geometry.gap>=8&&geometry.gap<=28,"Conversation should sit alongside the fisherman");
+   assert.ok(geometry.left>=0,"Conversation should stay on screen");
+  }
+
   await page.getByRole("button",{name:"Who is Parth Sharma?"}).click();
   await page.getByRole("link",{name:"Wanna connect?"}).click();await settle("contact");
   assert.equal(new URL(page.url()).hash,"#contact");
