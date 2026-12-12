@@ -35,3 +35,6 @@ On compatible phones, tilt left or right to shift the water and floating objects
 ## Deployment
 
 The GitHub Actions workflow on `main` installs dependencies, runs motion regression tests, generates the social image and PDF previews, builds the static export and deploys `out/` to GitHub Pages. The Pages source must remain **GitHub Actions**.
+
+## Ocean journey
+The landing route joins the six original ocean scenes in order. Desktop wheel/trackpad movement travels horizontally; phones scroll vertically with a scroll-linked water spill into the next chapter. A shared boundary network blends the neighboring wave surfaces on desktop, while each scene keeps its original interactive objects. Section navigation uses hash links; individual pages, case files and the résumé remain available at their existing URLs. Each scene has an accessible details dialog for its original longer content.

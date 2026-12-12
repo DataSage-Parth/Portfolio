@@ -5,6 +5,7 @@ import Matter from "matter-js";
 import {projects} from "./data";
 import {marks,accents,shortNames,realLogos} from "./marks";
 import {tiltGravity,accelerometerGravity,waterRest,windowMotion,type WindowSample} from "./ocean-motion";
+import {chapterOrder,joinSurface,publishEdges,seamAmbient,seamDisplacement} from "./ocean-seams";
 
 /**
  * WaterScene — a self-contained 2D water world.
@@ -47,6 +48,10 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     if(!ctx)return;
     const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const hero=mode==="hero",caseScene=mode==="case";
+    const voyage=wrapEl.closest<HTMLElement>(".ocean-voyage");
+    const chapter=wrapEl.closest<HTMLElement>("[data-voyage-chapter]");
+    const chapterIndex=chapterOrder.indexOf(chapter?.dataset.voyageChapter||"");
+    let horizontalVoyage=false,frameTime=0,fall=0,scrollCurrent=0;
     const {Engine,Bodies,Body,Composite}=Matter;
     const engine=Engine.create({gravity:{x:0,y:1,scale:0.001}});
 
@@ -139,7 +144,13 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     // ── water helpers
     const surfH=(x:number)=>{const f=clamp(x/STEP,0,N-1.001);const i=f|0,a=f-i;return hg[i]*(1-a)+hg[i+1]*a};
     const amb=(x:number)=>Math.sin(x*.011+t*1.3)*3+Math.sin(x*.027-t*.8)*1.8;
-    const surf=(x:number)=>level+surfH(x)+amb(x);
+    const surf=(x:number)=>{
+      const local=surfH(x)+amb(x);
+      if(!voyage||!horizontalVoyage||chapterIndex<0)return level+local;
+      const left=seamDisplacement(voyage,chapterIndex,frameTime)+seamAmbient(chapterIndex,reduce?0:frameTime/1000);
+      const right=seamDisplacement(voyage,chapterIndex+1,frameTime)+seamAmbient(chapterIndex+1,reduce?0:frameTime/1000);
+      return level+joinSurface(x,W,chapterIndex,local,left,right);
+    };
     const disturb=(x:number,amount:number,half:number)=>{
       const i0=Math.max(1,Math.floor((x-half)/STEP)),i1=Math.min(N-2,Math.ceil((x+half)/STEP));
       for(let i=i0;i<=i1;i++){const d=(i*STEP-x)/half;vl[i]+=amount*Math.max(0,1-d*d)}
@@ -214,11 +225,13 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       const r=wrapEl.getBoundingClientRect();
       const nw=Math.max(300,r.width),nh=Math.max(280,r.height);
       const first=W===0,previousW=W,previousH=H;
+      const nextHorizontal=!!voyage&&window.matchMedia("(min-width: 761px) and (hover: hover) and (pointer: fine)").matches;
       const nextDpr=Math.min(2,window.devicePixelRatio||1);
-      if(!first&&Math.abs(nw-W)<.5&&Math.abs(nh-H)<.5&&nextDpr===dpr)return;
+      if(!first&&Math.abs(nw-W)<.5&&Math.abs(nh-H)<.5&&nextDpr===dpr&&nextHorizontal===horizontalVoyage)return;
+      horizontalVoyage=nextHorizontal;
       W=nw;H=nh;dpr=nextDpr;
       canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);
-      level=H*(caseScene?.56:hero?(W<720?.73:.71):.38);
+      level=H*(horizontalVoyage ? .66 : caseScene ? .56 : hero ? (W<720 ? .73 : .71) : voyage ? .56 : .38);
       wrapEl.style.setProperty("--water-line",level+"px");
       const nn=Math.ceil(W/STEP)+2;
       if(nn!==N){
@@ -241,7 +254,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       ptr.vx*=.85;ptr.vy*=.85;
       // Gravity tilts the resting water surface and acts on the same Matter bodies.
       const sensor=hasOrientation?phoneTilt:0;
-      const target=clamp(sensor*1.5+windowX,-.95,.95);
+      const target=clamp(sensor*1.5+windowX+(horizontalVoyage?-scrollCurrent*.055:0),-.95,.95);
       gravityX+=(target-gravityX)*.075;
       engine.gravity.x=gravityX*.85;
       caseDrift+=(gravityX-caseDrift)*.045;
@@ -267,8 +280,12 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       // waves
       for(let i=0;i<N;i++){
         const x=Math.min(W,i*STEP);
-        const rest=waterRest(x,W,H,level,gravityX);
-        const verticalImpulse=windowY*.55*Math.cos(x/W*Math.PI*2);
+        let rest=waterRest(x,W,H,level,gravityX);
+        if(voyage&&horizontalVoyage&&chapterIndex>=0){
+          const left=seamDisplacement(voyage,chapterIndex,frameTime),right=seamDisplacement(voyage,chapterIndex+1,frameTime);
+          rest=joinSurface(x,W,chapterIndex,rest,left,right);
+        }
+        const verticalImpulse=windowY*.55*Math.cos(x/W*Math.PI*2)+(voyage&&!horizontalVoyage&&fall>.35&&fall<.9?Math.max(0,scrollCurrent)*.055*Math.sin(x/W*Math.PI*3):0);
         vl[i]+=K*(rest-hg[i])-D*vl[i]+verticalImpulse;
         vl[i]=clamp(vl[i],-30,30);
         hg[i]=clamp(hg[i]+vl[i],-H*.4,H*.4);
@@ -478,9 +495,23 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     let caseFloatsDropped=false;
     let caseWidths:number[]=[];
     let caseMeasureW=0;
+    const drawCascade=()=>{
+      if(!voyage||horizontalVoyage||reduce||fall<=0||fall>=1)return;
+      // The outgoing sea spills into the next chapter as it enters view.
+      const p=clamp(fall,0,1),depth=level*Math.min(1,p*1.65),opacity=Math.min(1,p*9)*Math.max(0,1-Math.max(0,p-.62)/.38);
+      if(depth<2||opacity<.01)return;
+      const edge=(x:number)=>Math.min(depth+Math.sin(x*.023+frameTime*.004)*Math.min(13,depth*.12)+Math.cos(x*.052-frameTime*.002)*Math.min(6,depth*.08),surf(x));
+      ctx.save();ctx.globalAlpha=opacity;
+      const g=ctx.createLinearGradient(0,0,0,Math.max(3,depth));g.addColorStop(0,"rgba(38,96,96,.52)");g.addColorStop(.6,"rgba(71,143,140,.24)");g.addColorStop(1,"rgba(139,223,210,.16)");
+      ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W,0);for(let x=W;x>=0;x-=4)ctx.lineTo(x,edge(x));ctx.lineTo(0,edge(0));ctx.closePath();ctx.fill();
+      ctx.strokeStyle="rgba(202,250,240,.48)";ctx.lineWidth=1.8;ctx.beginPath();for(let x=0;x<W;x+=4)x?ctx.lineTo(x,edge(x)):ctx.moveTo(x,edge(x));ctx.lineTo(W,edge(W));ctx.stroke();
+      for(let i=0;i<12;i++){const x=(i+.5)*W/12,y=edge(x)+((i*19+frameTime*.038)%24);if(y<surf(x)){ctx.fillStyle="rgba(197,243,232,.38)";ctx.beginPath();ctx.arc(x,y,1+i%3*.4,0,Math.PI*2);ctx.fill()}}
+      ctx.restore();
+    };
     const draw=()=>{
       ctx.setTransform(dpr,0,0,dpr,0,0);
       ctx.clearRect(0,0,W,H);
+      drawCascade();
       drawTitle();
       if(caseScene){
         if(!caseFloats.length)caseFloats=floating();
@@ -505,7 +536,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       const bg=ctx.createLinearGradient(0,level-30,0,H);
       bg.addColorStop(0,"rgba(76,155,151,.32)");bg.addColorStop(1,"rgba(8,40,43,.83)");
       ctx.fillStyle=bg;
-      wavePath(x=>level-9+(surf(x-40)-level)*.8+Math.sin(x*.02+t*1.1)*2,H);ctx.fill();
+      wavePath(x=>horizontalVoyage?level-9+(surf(x)-level)*.8:level-9+(surf(x-40)-level)*.8+Math.sin(x*.02+t*1.1)*2,H);ctx.fill();
 
       // sea floor
       const fl=ctx.createLinearGradient(0,H-70,0,H);
@@ -661,7 +692,8 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     const loop=(now:number)=>{
       if(disposed)return;
       raf=requestAnimationFrame(loop);
-      const elapsed=now-last,dt=Math.min(100,elapsed);last=now;
+      const elapsed=now-last,dt=Math.min(100,elapsed);last=now;frameTime=now;
+      if(chapter){fall=Number(chapter.dataset.voyageFall)||0;const stamp=Number(chapter.dataset.voyageStamp)||0;scrollCurrent=(Number(chapter.dataset.voyageVelocity)||0)*Math.exp(-Math.max(0,performance.now()-stamp)/130)}
       if(!visible||document.hidden){lastWindow=null;windowX=0;windowY=0;return}
       if(!reduce){
         // A restored desktop browser window exposes its screen coordinates.
@@ -675,6 +707,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       acc+=reduce?0:dt;let n=0;
       while(acc>=16.667&&n<3){stepPhysics();acc-=16.667;n++}
       if(acc>50)acc=0;
+      if(voyage&&horizontalVoyage&&chapterIndex>=0&&N>1)publishEdges(voyage,chapterIndex,now,surfH(0),surfH(W));
       draw();
       if(reduce){cancelAnimationFrame(raf);raf=0;}
     };

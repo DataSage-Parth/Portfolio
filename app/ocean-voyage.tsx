@@ -1,0 +1,91 @@
+"use client";
+import {useEffect,useRef,type ReactNode} from "react";
+
+export const voyageIds=["home","projects","about","achievements","community","contact"] as const;
+const desktopQuery="(min-width: 761px) and (hover: hover) and (pointer: fine)";
+const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
+export default function OceanVoyage({children}:{children:ReactNode}){
+ const trackRef=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  const track=trackRef.current;if(!track)return;
+  const header=document.querySelector("body > header");
+  const panels=Array.from(track.querySelectorAll<HTMLElement>("[data-voyage-chapter]"));
+  const media=window.matchMedia(desktopQuery),reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+  const base=process.env.NEXT_PUBLIC_BASE_PATH||"";
+  let desktop=media.matches,raf=0,lastPosition=0,lastTime=0,active="",initialized=false;
+  const headerHeight=()=>header?.getBoundingClientRect().height??0;
+  const measure=()=>{track.style.setProperty("--voyage-header",headerHeight()+"px");track.dataset.voyageDesktop=desktop?"true":"false"};
+  const position=()=>desktop?track.scrollLeft:window.scrollY;
+  const update=()=>{
+   raf=0;const now=performance.now(),pos=position(),dy=pos-lastPosition;
+   const dt=lastTime?Math.max(12,now-lastTime):16;
+   const velocity=initialized?clamp(dy/dt,-3,3):0;
+   initialized=true;lastPosition=pos;lastTime=now;
+   const top=headerHeight(),bottom=window.innerHeight;
+   let best="",bestArea=-1;
+   const viewport=track.getBoundingClientRect();
+   for(const panel of panels){
+    const rect=panel.getBoundingClientRect(),id=panel.dataset.voyageChapter||"";
+    const area=desktop?Math.max(0,Math.min(rect.right,viewport.right)-Math.max(rect.left,viewport.left)):Math.max(0,Math.min(rect.bottom,bottom)-Math.max(rect.top,top));
+    if(area>bestArea){bestArea=area;best=id}
+    const progress=clamp((bottom-rect.top)/Math.max(1,bottom-top),0,1);
+    panel.dataset.voyageFall=!desktop&&id!=="home"&&!reduced.matches&&progress>0&&progress<1?String(progress):"0";
+    panel.dataset.voyageVelocity=String(area>0&&!reduced.matches?velocity:0);
+    panel.dataset.voyageStamp=String(now);
+   }
+   if(best&&best!==active){active=best;window.dispatchEvent(new CustomEvent("voyage:chapter",{detail:active}))}
+  };
+  const schedule=()=>{if(!raf)raf=requestAnimationFrame(update)};
+  const go=(id:string,write=false,instant=false)=>{
+   const panel=panels.find(p=>p.id===id);if(!panel)return false;
+   if(write&&window.location.hash!=="#"+id)window.history.pushState(null,"","#"+id);
+   const behavior:ScrollBehavior=instant||reduced.matches?"instant":"smooth";
+   if(desktop)track.scrollTo({left:track.scrollLeft+panel.getBoundingClientRect().left-track.getBoundingClientRect().left,behavior});
+   else window.scrollTo({top:window.scrollY+panel.getBoundingClientRect().top-headerHeight(),behavior});
+   schedule();return true;
+  };
+  const onLocation=()=>{const id=window.location.hash.slice(1)||"home";go(id,false,true)};
+  const resize=()=>{
+   const old=desktop;desktop=media.matches;measure();
+   if(old!==desktop){const id=active||"home";if(!desktop)track.scrollLeft=0;else window.scrollTo({top:0,behavior:"instant"});go(id,false,true)}
+   lastPosition=position();lastTime=0;schedule();
+  };
+  const click=(e:MouseEvent)=>{
+   if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+   const a=e.target instanceof Element?e.target.closest<HTMLAnchorElement>("a[href]"):null;
+   if(!a||a.hasAttribute("download")||(a.target&&a.target!=="_self"))return;
+   if(!track.contains(a)&&!header?.contains(a))return;
+   const url=new URL(a.href,window.location.href);
+   if(url.origin!==location.origin)return;
+   const path=url.pathname.replace(/\/$/,"")||"/",root=base||"/";
+   const rel=path===root?"/":base&&path.startsWith(base+"/")?path.slice(base.length):path;
+   const id=rel==="/"?url.hash.slice(1)||"home":rel.slice(1);
+   if(!panels.some(p=>p.id===id))return;
+   e.preventDefault();
+   const dialog=a.closest("dialog");if(dialog?.open)dialog.close();
+   go(id,true);
+  };
+  const wheel=(e:WheelEvent)=>{
+   if(!desktop||e.ctrlKey||e.metaKey||e.defaultPrevented||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;
+   if(e.target instanceof Element&&e.target.closest("dialog,.boat-card,.fisherman-dialogue"))return;
+   const scale=e.deltaMode===1?16:e.deltaMode===2?track.clientWidth:1;
+   e.preventDefault();track.scrollLeft+=e.deltaY*scale;
+  };
+  const key=(e:KeyboardEvent)=>{
+   if(!desktop||e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented||e.target!==track)return;
+   const i=panels.findIndex(p=>p.id===active);
+   const next=e.key==="ArrowRight"||e.key==="PageDown"?i+1:e.key==="ArrowLeft"||e.key==="PageUp"?i-1:e.key==="Home"?0:e.key==="End"?panels.length-1:-1;
+   if(next<0||next>=panels.length)return;e.preventDefault();go(panels[next].id,true);
+  };
+  measure();lastPosition=position();
+  const ro=new ResizeObserver(resize);if(header)ro.observe(header);ro.observe(track);
+  media.addEventListener("change",resize);reduced.addEventListener("change",schedule);
+  track.addEventListener("scroll",schedule,{passive:true});window.addEventListener("scroll",schedule,{passive:true});
+  window.addEventListener("resize",resize);window.addEventListener("popstate",onLocation);window.addEventListener("hashchange",onLocation);
+  document.addEventListener("click",click,true);track.addEventListener("wheel",wheel,{passive:false});track.addEventListener("keydown",key);
+  if(location.hash&&panels.some(p=>p.id===location.hash.slice(1)))requestAnimationFrame(onLocation);
+  schedule();
+  return()=>{cancelAnimationFrame(raf);ro.disconnect();media.removeEventListener("change",resize);reduced.removeEventListener("change",schedule);track.removeEventListener("scroll",schedule);window.removeEventListener("scroll",schedule);window.removeEventListener("resize",resize);window.removeEventListener("popstate",onLocation);window.removeEventListener("hashchange",onLocation);document.removeEventListener("click",click,true);track.removeEventListener("wheel",wheel);track.removeEventListener("keydown",key)};
+ },[]);
+ return <div ref={trackRef} className="ocean-voyage" tabIndex={0} role="region" aria-label="Portfolio ocean journey — scroll to explore">{children}</div>
+}
