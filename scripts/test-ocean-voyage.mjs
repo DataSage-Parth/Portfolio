@@ -38,6 +38,11 @@ try{
    };
   });
   await page.goto(url,{waitUntil:"load"});
+  assert.equal(await page.locator('meta[property="og:title"]').getAttribute("content"),"Hey, sailor! Let’s dive into my portfolio.");
+  assert.match(await page.locator('meta[property="og:image"]').getAttribute("content"),/\/assets\/og-ocean-v1\.png$/);
+  assert.equal(await page.locator('meta[name="twitter:title"]').getAttribute("content"),"Hey, sailor! Let’s dive into my portfolio.");
+  assert.ok((await page.request.get(url+"assets/og-ocean-v1.png")).ok());
+
   await page.waitForFunction(()=>document.querySelector("#home .scene")?.__scene&&document.querySelector(".ocean-voyage")?.dataset.voyageDesktop);
   assert.deepEqual(await page.locator("[data-voyage-chapter]").evaluateAll(els=>els.map(el=>el.id)),chapters);
   assert.equal(await page.locator(".ocean-voyage").getAttribute("data-voyage-desktop"),mobile?"false":"true");

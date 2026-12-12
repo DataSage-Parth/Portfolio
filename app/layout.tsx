@@ -2,7 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
 import {profile} from "./data";
-export const metadata: Metadata={title:{default:"Parth Sharma | Developer Portfolio",template:"%s | Parth Sharma"},description:"IIT Madras student building software, open-source tools and educational platforms.",metadataBase:new URL("https://datasage-parth.github.io/Portfolio/"),openGraph:{title:"Parth Sharma",description:"Software, data and community projects",type:"website",images:[{url:"https://datasage-parth.github.io/Portfolio/assets/og.png",width:1200,height:630,alt:"Parth Sharma — Developer portfolio"}]},twitter:{card:"summary_large_image",images:["https://datasage-parth.github.io/Portfolio/assets/og.png"]}};
+const site="https://datasage-parth.github.io/Portfolio/";
+const shareTitle="Hey, sailor! Let’s dive into my portfolio.";
+const shareDescription="Explore Parth Sharma’s little corner of the ocean — software, open-source projects and stories from IIT Madras.";
+const shareImage=site+"assets/og-ocean-v1.png";
+export const metadata: Metadata={
+ title:{default:"Parth Sharma | Developer Portfolio",template:"%s | Parth Sharma"},
+ description:"IIT Madras student building software, open-source tools and educational platforms.",
+ metadataBase:new URL(site),
+ openGraph:{title:shareTitle,description:shareDescription,type:"website",url:site,siteName:"Parth Sharma",images:[{url:shareImage,width:1200,height:630,alt:"A moonlit ocean with a lighthouse and sailboat. Hey, sailor! Let’s dive into my portfolio. Parth Sharma."}]},
+ twitter:{card:"summary_large_image",title:shareTitle,description:shareDescription,images:[{url:shareImage,alt:"Parth Sharma’s moonlit ocean portfolio"}]}
+};
 import NavLinks from "./nav";
 import OceanAmbient from "./ocean-ambient";
 import NavbarWater from "./navbar-water";
