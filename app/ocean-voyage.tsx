@@ -38,7 +38,7 @@ export default function OceanVoyage({children}:{children:ReactNode}){
   const schedule=()=>{if(!raf)raf=requestAnimationFrame(update)};
   const go=(id:string,write=false,instant=false)=>{
    const panel=panels.find(p=>p.id===id);if(!panel)return false;
-   if(write&&window.location.hash!=="#"+id)window.history.pushState(null,"","#"+id);
+   if(write&&window.location.hash!=="#"+id)window.history.pushState(window.history.state,"","#"+id);
    const behavior:ScrollBehavior=instant||reduced.matches?"instant":"smooth";
    if(desktop)track.scrollTo({left:track.scrollLeft+panel.getBoundingClientRect().left-track.getBoundingClientRect().left,behavior});
    else window.scrollTo({top:window.scrollY+panel.getBoundingClientRect().top-headerHeight(),behavior});

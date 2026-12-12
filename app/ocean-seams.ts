@@ -5,11 +5,14 @@ type Network={frame:number;prior:Map<number,Sample>;pending:Map<number,Sample>};
 const networks=new WeakMap<HTMLElement,Network>();
 export const chapterOrder=["home","projects","about","achievements","community","contact"];
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
-export function publishEdges(root:HTMLElement,index:number,frame:number,left:number,right:number){
+export function beginSeamFrame(root:HTMLElement,frame:number){
  let n=networks.get(root);
  if(!n){n={frame,prior:new Map(),pending:new Map()};networks.set(root,n)}
  if(frame!==n.frame){for(const [i,v] of n.pending)n.prior.set(i,v);n.pending.clear();n.frame=frame}
- n.pending.set(index,{left,right,time:frame});
+ return n;
+}
+export function publishEdges(root:HTMLElement,index:number,frame:number,left:number,right:number){
+ beginSeamFrame(root,frame).pending.set(index,{left,right,time:frame});
 }
 export function seamDisplacement(root:HTMLElement,index:number,frame:number){
  const prior=networks.get(root)?.prior;

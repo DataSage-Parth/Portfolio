@@ -370,3 +370,5 @@ main:has(>.ocean-voyage){padding-bottom:0}
 }
 @media(prefers-reduced-motion:reduce){.ocean-voyage{scroll-behavior:auto}}
 @media print{.voyage-details-trigger{display:none}}
+
+.ocean-voyage .voyage-chapter:has(.fisherman-dialogue) .voyage-details-trigger,.ocean-voyage .voyage-chapter:has(.boat-card) .voyage-details-trigger{visibility:hidden}
