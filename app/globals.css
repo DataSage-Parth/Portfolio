@@ -394,3 +394,18 @@ main:has(>.ocean-voyage){padding-bottom:0}
  .ocean-voyage{scrollbar-width:none;-ms-overflow-style:none;scroll-behavior:auto}
  .ocean-voyage::-webkit-scrollbar{display:none;width:0;height:0}
 }
+
+/* Desktop navbar: a shallow living ocean behind the original navigation. */
+.navbar-water{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+@media(min-width:761px) and (hover:hover) and (pointer:fine){
+ .ocean-header{isolation:isolate;background:#141719}
+ .ocean-header>.navbar-water{display:block}
+ .ocean-header>.nav{position:relative;z-index:1}
+ .ocean-header .brand,.ocean-header .navlinks a{text-shadow:0 1px 3px #081516}
+ .ocean-header .brandmark{text-shadow:none}
+ .ocean-header .navlinks a{color:#f0f6f4}
+ .ocean-header .navlinks a.active{background:rgba(18,34,35,.76);border-color:rgba(205,247,240,.52)}
+ .ocean-header .navlinks a:hover{background:rgba(18,34,35,.8)}
+}
+@media print{.navbar-water{display:none!important}}
+@media(forced-colors:active){.ocean-header>.navbar-water{display:none}}

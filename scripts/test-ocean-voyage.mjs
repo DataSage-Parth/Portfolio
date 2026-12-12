@@ -35,6 +35,27 @@ try{
   assert.equal(await page.locator(".ocean-voyage").getAttribute("data-voyage-desktop"),mobile?"false":"true");
   assert.deepEqual(await page.locator("#home .scene").evaluate(el=>el.__scene.items().map(i=>i.slug)),["about","projects","achievements","resume","contact"]);
   assert.equal(await page.locator("#home .section-buoy-links a").count(),5);
+  const navWater=page.locator("header .navbar-water");
+  assert.equal(await navWater.count(),1);
+  if(mobile){
+   assert.equal(await navWater.isVisible(),false);
+  }else{
+   await navWater.waitFor({state:"visible"});
+   await page.waitForFunction(()=>{
+    const c=document.querySelector("header .navbar-water");
+    if(!c||c.width<100||c.height<20)return false;
+    const ctx=c.getContext("2d"),x=Math.floor(c.width*.1);
+    const upper=ctx.getImageData(x,Math.floor(c.height*.15),1,1).data[3];
+    const lower=ctx.getImageData(x,Math.floor(c.height*.85),1,1).data[3];
+    return upper===0&&lower>30;
+   });
+   assert.equal(await navWater.evaluate(el=>getComputedStyle(el).pointerEvents),"none");
+   const clickable=await page.locator("header .navlinks a").first().evaluate(el=>{
+    const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+   });
+   assert.equal(clickable,true);
+   await page.locator("header").screenshot({path:"voyage-checks/desktop-water-navbar.png",animations:"disabled"});
+  }
   const checkHeroSpacing=async()=>{
    await page.waitForFunction(()=>{
     const scene=document.querySelector("#home .scene"),prompt=scene?.querySelector(".hero-prompt"),sub=scene?.querySelector(".hero-sub");
