@@ -395,31 +395,26 @@ main:has(>.ocean-voyage){padding-bottom:0}
  .ocean-voyage::-webkit-scrollbar{display:none;width:0;height:0}
 }
 
-/* Desktop navbar: a shallow living ocean behind the original navigation. */
-.navbar-water{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
-@media(min-width:761px) and (hover:hover) and (pointer:fine){
- .ocean-header{isolation:isolate;background:#141719}
- .ocean-header>.navbar-water{display:block}
- .ocean-header>.nav{position:relative;z-index:1}
- .ocean-header .brand,.ocean-header .navlinks a{text-shadow:0 1px 3px #081516}
- .ocean-header .brandmark{text-shadow:none}
- .ocean-header .navlinks a{color:#f0f6f4}
- .ocean-header .navlinks a.active{background:rgba(18,34,35,.76);border-color:rgba(205,247,240,.52)}
- .ocean-header .navlinks a:hover{background:rgba(18,34,35,.8)}
+/* Living navbar on every screen, with the original navigation above the water. */
+.navbar-water{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.ocean-header{isolation:isolate;background:#141719}
+.ocean-header>.nav{position:relative;z-index:1}
+.ocean-header .brand,.ocean-header .navlinks a{text-shadow:0 1px 3px #081516}
+.ocean-header .brandmark{text-shadow:none}
+.ocean-header .navlinks a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;box-sizing:border-box;white-space:nowrap;line-height:1.4}
+.ocean-header .navlinks a:not(.navresume){padding:7px 14px;border:0;background:transparent;color:#e6efed;font-weight:500;box-shadow:none}
+.ocean-header .navlinks a:not(.navresume):hover,.ocean-header .navlinks a:not(.navresume).active{background:transparent;color:#fff;box-shadow:none;text-decoration:none}
+.ocean-header .navlinks a:not(.navresume).active{font-weight:650}
+.ocean-header .navlinks a.navresume{margin-inline-start:6px;padding:7px 16px;background:#e6f8f4;border:0;color:#142426;font-weight:650;text-shadow:none}
+.ocean-header .navlinks a.navresume:hover,.ocean-header .navlinks a.navresume.active{background:#fff;color:#142426}
+.ocean-header .navlinks a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:760px){
+ .ocean-header .navlinks a{min-height:36px;flex:none}
+ .ocean-header .navlinks a:not(.navresume){padding:6px 10px}
+ .ocean-header .navlinks a.navresume{margin-inline-start:2px;padding:6px 14px}
 }
 @media print{.navbar-water{display:none!important}}
-@media(forced-colors:active){.ocean-header>.navbar-water{display:none}}
-
-/* Borderless desktop navigation; preserve the distinct resume action. */
-@media(min-width:761px) and (hover:hover) and (pointer:fine){
- .ocean-header .navlinks a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;box-sizing:border-box;white-space:nowrap;line-height:1.4}
- .ocean-header .navlinks a:not(.navresume){padding:7px 14px;border:0;background:transparent;color:#e6efed;font-weight:500;box-shadow:none}
- .ocean-header .navlinks a:not(.navresume):hover,.ocean-header .navlinks a:not(.navresume).active{background:transparent;color:#fff;box-shadow:none;text-decoration:none}
- .ocean-header .navlinks a:not(.navresume).active{font-weight:650}
- .ocean-header .navlinks a.navresume{margin-inline-start:6px;padding:7px 16px;background:#e6f8f4;border:0;color:#142426;font-weight:650;text-shadow:none}
- .ocean-header .navlinks a.navresume:hover,.ocean-header .navlinks a.navresume.active{background:#fff;color:#142426}
- .ocean-header .navlinks a:focus-visible{outline:2px solid #fff;outline-offset:3px}
-}
+@media(forced-colors:active){.navbar-water{display:none}.ocean-header{background:Canvas}.ocean-header .navlinks a:not(.navresume){color:LinkText}.ocean-header .navlinks a.navresume{color:ButtonText;background:ButtonFace}}
 
 /* Keep the conversation beside the fisherman, not across the ocean. */
 @media(min-width:761px) and (hover:hover) and (pointer:fine){

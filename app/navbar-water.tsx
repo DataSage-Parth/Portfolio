@@ -9,7 +9,6 @@ export default function NavbarWater(){
   if(!canvas||!header)return;
   const ctx=canvas.getContext("2d");
   if(!ctx)return;
-  const desktop=window.matchMedia("(min-width: 761px) and (hover: hover) and (pointer: fine)");
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
   let w=0,h=0,dpr=1,raf=0,last=0,t=0,disposed=false;
   let pointerX=0,targetLift=0,lift=0;
@@ -24,7 +23,7 @@ export default function NavbarWater(){
    ctx.lineTo(w,surface(w)+offset);
   };
   const draw=()=>{
-   if(!desktop.matches||!w||!h)return;
+   if(!w||!h)return;
    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
    // The dim rear layer and bright crest match the liquid title.
    trace(-2.5);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fillStyle="rgba(112,191,184,.14)";ctx.fill();
@@ -34,7 +33,7 @@ export default function NavbarWater(){
    ctx.fillStyle=gradient;ctx.fill();
    // Clip the fish to the submerged part of the navbar.
    ctx.save();ctx.clip();
-   for(const f of fish){
+   for(const f of (w<760?fish.slice(0,5):fish)){
     const progress=((f.phase+(reduced.matches?0:t*f.speed/Math.max(1,w)))%1+1)%1;
     const x=f.direction>0?progress*(w+32)-16:w+16-progress*(w+32);
     const top=surface(x),depth=Math.max(0,h-top-9);
@@ -54,7 +53,7 @@ export default function NavbarWater(){
   };
   const loop=(now:number)=>{
    raf=0;
-   if(disposed||!desktop.matches||reduced.matches||document.hidden)return;
+   if(disposed||reduced.matches||document.hidden)return;
    if(!last||now-last>=32){
     const dt=last?Math.min(.08,(now-last)/1000):.033;last=now;t+=dt;
     lift+=(targetLift-lift)*(1-Math.exp(-dt*8));draw();
@@ -63,7 +62,7 @@ export default function NavbarWater(){
   };
   const stop=()=>{cancelAnimationFrame(raf);raf=0;last=0};
   const sync=()=>{
-   stop();if(disposed||!desktop.matches)return;
+   stop();if(disposed)return;
    const r=header.getBoundingClientRect();w=r.width;h=r.height;
    if(!w||!h)return;
    dpr=Math.min(window.devicePixelRatio||1,1.5);
@@ -73,17 +72,17 @@ export default function NavbarWater(){
    if(!reduced.matches&&!document.hidden)raf=requestAnimationFrame(loop);
   };
   const move=(e:PointerEvent)=>{
-   if(!desktop.matches||reduced.matches)return;
+   if(reduced.matches)return;
    const r=header.getBoundingClientRect();
    pointerX=e.clientX-r.left;targetLift=Math.min(5,Math.max(1,(h*.5-(e.clientY-r.top))*.16+2));
   };
   const leave=()=>{targetLift=0};
   const resize=new ResizeObserver(sync);resize.observe(header);
-  desktop.addEventListener("change",sync);reduced.addEventListener("change",sync);
+  reduced.addEventListener("change",sync);
   document.addEventListener("visibilitychange",sync);
-  header.addEventListener("pointermove",move,{passive:true});header.addEventListener("pointerleave",leave);
+  header.addEventListener("pointermove",move,{passive:true});header.addEventListener("pointerdown",move,{passive:true});header.addEventListener("pointerleave",leave);header.addEventListener("pointerup",leave);header.addEventListener("pointercancel",leave);
   sync();
-  return()=>{disposed=true;stop();resize.disconnect();desktop.removeEventListener("change",sync);reduced.removeEventListener("change",sync);document.removeEventListener("visibilitychange",sync);header.removeEventListener("pointermove",move);header.removeEventListener("pointerleave",leave)};
+  return()=>{disposed=true;stop();resize.disconnect();reduced.removeEventListener("change",sync);document.removeEventListener("visibilitychange",sync);header.removeEventListener("pointermove",move);header.removeEventListener("pointerdown",move);header.removeEventListener("pointerleave",leave);header.removeEventListener("pointerup",leave);header.removeEventListener("pointercancel",leave)};
  },[]);
  return <canvas className="navbar-water" ref={ref} aria-hidden="true"/>;
 }

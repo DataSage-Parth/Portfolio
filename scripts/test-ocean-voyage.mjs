@@ -37,9 +37,7 @@ try{
   assert.equal(await page.locator("#home .section-buoy-links a").count(),5);
   const navWater=page.locator("header .navbar-water");
   assert.equal(await navWater.count(),1);
-  if(mobile){
-   assert.equal(await navWater.isVisible(),false);
-  }else{
+  {
    await navWater.waitFor({state:"visible"});
    await page.waitForFunction(()=>{
     const c=document.querySelector("header .navbar-water");
@@ -54,7 +52,7 @@ try{
     const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
    });
    assert.equal(clickable,true);
-   await page.mouse.move(10,10);
+   if(!mobile)await page.mouse.move(10,10);
    const navStyles=await page.locator("header .navlinks a:not(.navresume)").evaluateAll(links=>links.map(el=>{
     const s=getComputedStyle(el),r=el.getBoundingClientRect();
     return {height:r.height,border:s.borderWidth,background:s.backgroundColor,weight:s.fontWeight};
@@ -64,7 +62,15 @@ try{
    const resumeStyle=await page.locator("header .navresume").evaluate(el=>getComputedStyle(el).backgroundColor);
    assert.notEqual(resumeStyle,navStyles[0].background);
 
-   await page.locator("header").screenshot({path:"voyage-checks/desktop-water-navbar.png",animations:"disabled"});
+   if(mobile){
+    const nav=page.locator("header .navlinks");
+    assert.ok(await nav.evaluate(el=>el.scrollWidth>el.clientWidth),"Mobile navigation should remain horizontally scrollable");
+    await nav.evaluate(el=>{el.scrollLeft=el.scrollWidth});
+    await page.locator("header .navresume").scrollIntoViewIfNeeded();
+    assert.ok(await page.locator("header .navresume").evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}));
+    await nav.evaluate(el=>{el.scrollLeft=0});
+   }
+   await page.locator("header").screenshot({path:"voyage-checks/"+(mobile?"mobile":"desktop")+"-water-navbar.png",animations:"disabled"});
   }
   const checkHeroSpacing=async()=>{
    await page.waitForFunction(()=>{
