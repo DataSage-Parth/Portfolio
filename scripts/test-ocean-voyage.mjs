@@ -35,6 +35,22 @@ try{
   assert.equal(await page.locator(".ocean-voyage").getAttribute("data-voyage-desktop"),mobile?"false":"true");
   assert.deepEqual(await page.locator("#home .scene").evaluate(el=>el.__scene.items().map(i=>i.slug)),["about","projects","achievements","resume","contact"]);
   assert.equal(await page.locator("#home .section-buoy-links a").count(),5);
+  const checkHeroSpacing=async()=>{
+   await page.waitForFunction(()=>{
+    const scene=document.querySelector("#home .scene"),prompt=scene?.querySelector(".hero-prompt"),sub=scene?.querySelector(".hero-sub");
+    if(!scene||!prompt||!sub)return false;
+    const style=getComputedStyle(scene),top=parseFloat(style.getPropertyValue("--name-top")),bottom=parseFloat(style.getPropertyValue("--name-bottom"));
+    const origin=scene.getBoundingClientRect().top;
+    return Number.isFinite(top)&&Number.isFinite(bottom)&&top+origin-prompt.getBoundingClientRect().bottom>=12&&sub.getBoundingClientRect().top-(origin+bottom)>=5;
+   },null,{timeout:12000});
+  };
+  await checkHeroSpacing();
+  if(mobile){
+   await page.setViewportSize({width:320,height:700});
+   await checkHeroSpacing();
+   await page.setViewportSize({width:390,height:844});
+   await checkHeroSpacing();
+  }
   const settle=async(id)=>{
    await page.waitForFunction(({id,mobile})=>{
     const track=document.querySelector(".ocean-voyage"),r=document.getElementById(id).getBoundingClientRect();

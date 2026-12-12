@@ -164,17 +164,35 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     // No SVG fragment URLs or alpha-mask compositing are required.
     const texture=document.createElement("canvas");
     const T={lines:[title||""],size:0,lh:0,w:0,h:0,cx:0,cy:0,texture,tc:texture.getContext("2d")};
+    const heroPrompt=hero?wrapEl.querySelector<HTMLElement>(".hero-prompt"):null;
+    const heroSub=hero?wrapEl.querySelector<HTMLElement>(".hero-sub"):null;
     const layoutTitle=()=>{
       if(!title)return;
       const narrow=W<720;
       T.lines=narrow?title.split(" "):[title];
       ctx.font=`900 100px ${FONT}`;
       const wmax=Math.max(...T.lines.map(l=>ctx.measureText(l).width))/100;
-      T.size=Math.max(40,Math.min((W*.9)/wmax,H*(narrow?.18:.27),210));
-      T.lh=T.size*(narrow?.96:1);
+      const rowRatio=narrow?.96:1;
+      const heightRatio=rowRatio*T.lines.length+.3;
+      const promptHeight=heroPrompt?.offsetHeight??0;
+      const minTop=heroPrompt?18+promptHeight+16:0;
+      wrapEl.style.setProperty("--hero-prompt-height",promptHeight+"px");
+      // Reserve the measured banner space, including its wrapped mobile text.
+      // On narrow screens also keep the description above the floating buoys.
+      const buoyRadius=clamp(W/(W<520?17:19),22,52);
+      const available=narrow&&heroSub
+        ?Math.max(40*heightRatio,level-buoyRadius-38-heroSub.offsetHeight-12-minTop)
+        :Infinity;
+      T.size=Math.max(40,Math.min((W*.9)/wmax,H*(narrow?.18:.27),210,available/heightRatio));
+      T.lh=T.size*rowRatio;
       T.w=Math.ceil(wmax*T.size)+20;
       T.h=Math.ceil(T.lh*T.lines.length+T.size*.3);
-      T.cx=W/2;T.cy=H*(narrow?.25:.325);
+      T.cx=W/2;
+      T.cy=Math.max(H*(narrow?.25:.325),minTop+T.h/2);
+      if(narrow&&heroSub){
+        const maxCenter=level-buoyRadius-38-heroSub.offsetHeight-12-T.h/2;
+        T.cy=Math.max(minTop+T.h/2,Math.min(T.cy,maxCenter));
+      }
       texture.width=Math.ceil(T.w*dpr);
       texture.height=Math.ceil(T.h*dpr);
       wrapEl.style.setProperty("--name-top",(T.cy-T.h/2)+"px");
@@ -723,8 +741,20 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     };
     raf=requestAnimationFrame(loop);
 
+    // A font load or a wrapped banner can change its height without resizing
+    // the scene. Relayout only the title, not the existing physics bodies.
+    const refreshTitle=()=>{
+      if(disposed||!W||!title)return;
+      layoutTitle();
+      if(reduce&&!raf)raf=requestAnimationFrame(loop);
+    };
+    const titleObserver=heroPrompt?new ResizeObserver(refreshTitle):null;
+    if(heroPrompt)titleObserver?.observe(heroPrompt);
+    if(heroSub)titleObserver?.observe(heroSub);
+    if(title)void document.fonts?.ready.then(refreshTitle);
+
     return()=>{
-      disposed=true;stopTilt();wrapEl.removeEventListener("click",requestMotionOnInteraction);document.removeEventListener("visibilitychange",onVisibility);cancelAnimationFrame(raf);ro.disconnect();io.disconnect();
+      disposed=true;titleObserver?.disconnect();stopTilt();wrapEl.removeEventListener("click",requestMotionOnInteraction);document.removeEventListener("visibilitychange",onVisibility);cancelAnimationFrame(raf);ro.disconnect();io.disconnect();
       canvas.removeEventListener("pointermove",onMove);canvas.removeEventListener("pointerdown",onDown);
       canvas.removeEventListener("pointerup",onUp);canvas.removeEventListener("pointercancel",onCancel);canvas.removeEventListener("pointerleave",onLeave);
       Composite.clear(engine.world,false);Engine.clear(engine);
