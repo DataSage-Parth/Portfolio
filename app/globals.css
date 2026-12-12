@@ -388,3 +388,9 @@ main:has(>.ocean-voyage){padding-bottom:0}
  .ocean-voyage #contact .scene-canvas{mask-image:linear-gradient(to bottom,transparent 0,#000 44px,#000 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 44px,#000 100%)}
  .ocean-voyage .harbor-lighthouse,.ocean-voyage .harbor-lighthouse-distant{mask-image:linear-gradient(to bottom,transparent 0,#000 44px,#000 calc(100% - 76px),transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 44px,#000 calc(100% - 76px),transparent 100%)}
 }
+
+/* Desktop only: hide the scrollbar, not the scrollable ocean itself. */
+@media(min-width:761px) and (hover:hover) and (pointer:fine){
+ .ocean-voyage{scrollbar-width:none;-ms-overflow-style:none;scroll-behavior:auto}
+ .ocean-voyage::-webkit-scrollbar{display:none;width:0;height:0}
+}

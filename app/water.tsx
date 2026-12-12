@@ -65,6 +65,8 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     const parts:Particle[]=[];
     let drag:{it:Item;ox:number;oy:number;sx:number;sy:number;t0:number;moved:number}|null=null;
     let hover:Item|null=null;
+    let clickedBuoy="",clickedUntil=0,resumeTimer=0;
+    let waveCenter=0,waveStrength=0,waveDirection=1;
 
     // Motion is local to this browser; no sensor samples leave the page.
     let phoneTilt=0,gravityX=0,windowX=0,windowY=0,caseDrift=0;
@@ -148,7 +150,14 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     const surf=(x:number)=>{
       const local=surfH(x)+amb(x);
       if(!voyage||!horizontalVoyage||chapterIndex<0)return level+local;
-      return level+joinSurface(x,W,chapterIndex,local,seamLeft,seamRight);
+      // One world-space swell crosses both sides of every canvas seam.
+      const joined=joinSurface(x,W,chapterIndex,local,seamLeft,seamRight);
+      if(waveStrength<=0)return level+joined;
+      const distance=(chapterIndex*W+clamp(x,0,W)-waveCenter)/Math.max(1,W);
+      const crest=Math.exp(-((distance/.18)**2));
+      const trough=Math.exp(-(((distance+waveDirection*.26)/.23)**2));
+      return level+joined+H*waveStrength*(-.27*crest+.065*trough);
+
     };
     const disturb=(x:number,amount:number,half:number)=>{
       const i0=Math.max(1,Math.floor((x-half)/STEP)),i1=Math.min(N-2,Math.ceil((x+half)/STEP));
@@ -180,8 +189,9 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       // Reserve the measured banner space, including its wrapped mobile text.
       // On narrow screens also keep the description above the floating buoys.
       const buoyRadius=clamp(W/(W<520?17:19),22,52);
-      const available=narrow&&heroSub
-        ?Math.max(40*heightRatio,level-buoyRadius-38-heroSub.offsetHeight-12-minTop)
+      const reserveBuoySpace=(narrow||horizontalVoyage)&&heroSub;
+      const available=reserveBuoySpace&&heroSub
+        ?Math.max(40*heightRatio,level-buoyRadius-(horizontalVoyage?10:38)-heroSub.offsetHeight-12-minTop)
         :Infinity;
       T.size=Math.max(40,Math.min((W*.9)/wmax,H*(narrow?.18:.27),210,available/heightRatio));
       T.lh=T.size*rowRatio;
@@ -189,8 +199,8 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       T.h=Math.ceil(T.lh*T.lines.length+T.size*.3);
       T.cx=W/2;
       T.cy=Math.max(H*(narrow?.25:.325),minTop+T.h/2);
-      if(narrow&&heroSub){
-        const maxCenter=level-buoyRadius-38-heroSub.offsetHeight-12-T.h/2;
+      if(reserveBuoySpace&&heroSub){
+        const maxCenter=level-buoyRadius-(horizontalVoyage?10:38)-heroSub.offsetHeight-12-T.h/2;
         T.cy=Math.max(minTop+T.h/2,Math.min(T.cy,maxCenter));
       }
       texture.width=Math.ceil(T.w*dpr);
@@ -628,6 +638,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
         const narrowW=W<520;
         ctx.font=`700 ${narrowW?(W<365?9:10):13}px ${FONT}`;ctx.textAlign="center";ctx.textBaseline="middle";
         for(const it of items){
+          if(horizontalVoyage&&(clickedBuoy!==it.slug||frameTime>=clickedUntil))continue;
           const b=it.body,tw=ctx.measureText(it.label).width+(narrowW?10:18),lx=clamp(b.position.x,tw/2+2,W-tw/2-2),ly=b.position.y-it.r-16;
           ctx.fillStyle=it.hover>.3?"rgba(255,255,255,.95)":"rgba(8,8,10,.86)";
           ctx.beginPath();ctx.roundRect(lx-tw/2,ly-11,tw,22,11);ctx.fill();
@@ -685,7 +696,9 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
           if(hero){
             const destination=sectionBuoys.find(b=>b.slug===d.it.slug);
             if(destination){
+              if(horizontalVoyage){clickedBuoy=d.it.slug;clickedUntil=performance.now()+1200;if(reduce&&!raf)raf=requestAnimationFrame(loop)}
               if(voyage&&destination.slug!=="resume")window.dispatchEvent(new CustomEvent("voyage:navigate",{detail:destination.slug}));
+              else if(horizontalVoyage){window.clearTimeout(resumeTimer);resumeTimer=window.setTimeout(()=>window.location.assign(BASE+destination.href),250)}
               else window.location.assign(BASE+destination.href);
             }
           }else setSel(prev=>prev===d.it.slug?null:d.it.slug);
@@ -710,7 +723,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     resize();
 
     // test hook (harmless in production): lets automated checks read scene state
-    (wrapEl as unknown as {__scene?:unknown}).__scene={items:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,frac:i.prevFrac})),level:()=>level,selected:()=>selRef.current,boatTargets:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y-i.sail*.35})),motion:()=>({gravityX,phoneTilt,motionSource,hasOrientation,windowX,windowY,left:surf(0),right:surf(W)}),title:()=>({w:T.w,h:T.h,size:T.size,lh:T.lh,cy:T.cy,lines:T.lines,cw:T.texture.width,ch:T.texture.height,png:T.texture.toDataURL()}),peak:()=>{let m=0;for(let i=0;i<N;i++)m=Math.min(m,hg[i]);return m}};
+    (wrapEl as unknown as {__scene?:unknown}).__scene={clickedBuoy:()=>frameTime<clickedUntil?clickedBuoy:null,items:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,frac:i.prevFrac})),level:()=>level,selected:()=>selRef.current,boatTargets:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y-i.sail*.35})),motion:()=>({gravityX,phoneTilt,motionSource,hasOrientation,windowX,windowY,left:surf(0),right:surf(W)}),title:()=>({w:T.w,h:T.h,size:T.size,lh:T.lh,cy:T.cy,lines:T.lines,cw:T.texture.width,ch:T.texture.height,png:T.texture.toDataURL()}),peak:()=>{let m=0;for(let i=0;i<N;i++)m=Math.min(m,hg[i]);return m}};
 
     const loop=(now:number)=>{
       if(disposed)return;
@@ -718,6 +731,9 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       const elapsed=now-last,dt=Math.min(100,elapsed);last=now;frameTime=now;
       if(chapter){fall=Number(chapter.dataset.voyageFall)||0;const stamp=Number(chapter.dataset.voyageStamp)||0;scrollCurrent=(Number(chapter.dataset.voyageVelocity)||0)*Math.exp(-Math.max(0,performance.now()-stamp)/130)}
       if(!visible||document.hidden){lastWindow=null;windowX=0;windowY=0;return}
+      waveStrength=horizontalVoyage&&!reduce?Number(voyage?.dataset.voyageWaveStrength)||0:0;
+      waveCenter=Number(voyage?.dataset.voyageWaveCenter)||0;
+      waveDirection=Number(voyage?.dataset.voyageWaveDirection)||1;
       if(voyage&&horizontalVoyage&&chapterIndex>=0){
         beginSeamFrame(voyage,now);
         edgeLeft=seamDisplacement(voyage,chapterIndex,now);edgeRight=seamDisplacement(voyage,chapterIndex+1,now);
@@ -754,7 +770,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     if(title)void document.fonts?.ready.then(refreshTitle);
 
     return()=>{
-      disposed=true;titleObserver?.disconnect();stopTilt();wrapEl.removeEventListener("click",requestMotionOnInteraction);document.removeEventListener("visibilitychange",onVisibility);cancelAnimationFrame(raf);ro.disconnect();io.disconnect();
+      disposed=true;window.clearTimeout(resumeTimer);titleObserver?.disconnect();stopTilt();wrapEl.removeEventListener("click",requestMotionOnInteraction);document.removeEventListener("visibilitychange",onVisibility);cancelAnimationFrame(raf);ro.disconnect();io.disconnect();
       canvas.removeEventListener("pointermove",onMove);canvas.removeEventListener("pointerdown",onDown);
       canvas.removeEventListener("pointerup",onUp);canvas.removeEventListener("pointercancel",onCancel);canvas.removeEventListener("pointerleave",onLeave);
       Composite.clear(engine.world,false);Engine.clear(engine);

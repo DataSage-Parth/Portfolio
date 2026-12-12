@@ -67,8 +67,17 @@ try{
    await settle(id);
   };
   if(!mobile){
+   assert.equal(await page.locator(".ocean-voyage").evaluate(el=>getComputedStyle(el).scrollbarWidth),"none");
+   assert.equal(await page.locator("#home .scene").evaluate(el=>el.__scene.clickedBuoy()),null);
    await page.mouse.move(710,430);await page.mouse.wheel(0,600);
-   await page.waitForFunction(()=>document.querySelector(".ocean-voyage").scrollLeft>100);
+   await page.waitForFunction(()=>Number(document.querySelector(".ocean-voyage").dataset.voyageWaveStrength)>.55);
+   await page.screenshot({path:"voyage-checks/desktop-traveling-wave.png"});
+   await settle("about");
+   await page.waitForFunction(()=>!document.querySelector(".ocean-voyage").dataset.voyageTravel);
+   assert.equal(new URL(page.url()).hash,"#about");
+   await page.waitForTimeout(220);
+   await page.mouse.wheel(0,-600);await settle("home");
+   await page.waitForFunction(()=>!document.querySelector(".ocean-voyage").dataset.voyageTravel);
    await page.evaluate(()=>{const t=document.querySelector(".ocean-voyage");t.scrollTo({left:t.clientWidth/2,behavior:"instant"})});
    await page.waitForFunction(()=>{
     const a=document.querySelector("#home .scene").__scene,b=document.querySelector("#about .scene").__scene;
@@ -90,6 +99,7 @@ try{
   },null,{timeout:15000});
   const buoy=await page.locator("#home .scene").evaluate(el=>{const i=el.__scene.items().find(x=>x.slug==="about"),r=el.getBoundingClientRect();return {x:r.left+i.x,y:r.top+i.y}});
   await page.mouse.click(buoy.x,buoy.y);
+  if(!mobile)await page.waitForFunction(()=>document.querySelector("#home .scene").__scene.clickedBuoy()==="about");
   await settle("about");
   assert.equal(new URL(page.url()).hash,"#about");
   await page.getByRole("button",{name:"Say hi to the fisherman"}).click();
