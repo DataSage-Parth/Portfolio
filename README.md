@@ -21,7 +21,7 @@ Open http://localhost:3000/ while developing. The production build exports stati
 
 - `app/` — pages, components, styles and ocean simulations
 - `app/water.tsx` — spring-wave simulation, buoyancy and motion inputs
-- `app/ocean-motion.ts` — device and window motion mapping
+- `app/ocean-motion.ts` — desktop window motion mapping
 - `data/profile.json` — project, profile and community content
 - `data/architecture/` — six project architecture diagrams
 - `public/` — original résumé, certificate and static site metadata
@@ -30,7 +30,7 @@ Open http://localhost:3000/ while developing. The production build exports stati
 
 ## Motion controls
 
-On compatible phones, tilt left or right to shift the water and floating objects. Motion starts automatically when permitted; a browser may require a native permission prompt after the first interaction with a water scene. Device orientation stays in the browser. On desktop, restore the browser to a movable window and drag its title bar to create inertial sloshing. A stationary tab cannot report movement within the browser chrome. Reduced-motion preferences disable these motion inputs.
+On phones, touch the water to create waves and scroll to explore the ocean. No device orientation or accelerometer input is used, and no motion permission is requested. On desktop, restore the browser to a movable window and drag its title bar to create inertial sloshing. A stationary tab cannot report movement within the browser chrome. Reduced-motion preferences disable these motion inputs.
 
 ## Deployment
 

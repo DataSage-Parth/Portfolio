@@ -1,20 +1,5 @@
 // Input-to-physics mapping, shared by water scenes and regression tests.
 export const limit=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v))||0;
-export function tiltGravity(beta:number,gamma:number,angle:number){
-  const rad=Math.PI/180;
-  const x=Math.sin(gamma*rad)*Math.cos(beta*rad);
-  const y=Math.sin(beta*rad);
-  return limit(x*Math.cos(angle*rad)+y*Math.sin(angle*rad),-1,1);
-}
-// Browser accelerometers report the reaction to gravity, not gravity itself.
-// Screen coordinates use positive x to the right and positive y downward.
-export function accelerometerGravity(x:number,y:number,z:number,angle:number):number|null{
-  if(![x,y,z,angle].every(Number.isFinite))return null;
-  const norm=Math.hypot(x,y,z);
-  if(norm<2||norm>25)return null;
-  const rad=angle*Math.PI/180;
-  return limit((-x*Math.cos(rad)-y*Math.sin(rad))/norm,-1,1);
-}
 export function waterRest(x:number,width:number,height:number,level:number,gravity:number){
   const half=Math.max(1,width/2);
   const maxRise=Math.min(height*.24,level*.75,(height-level)*.75);

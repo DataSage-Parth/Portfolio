@@ -4,17 +4,7 @@ import {test} from "node:test";
 import ts from "typescript";
 const source=readFileSync(new URL("../app/ocean-motion.ts",import.meta.url),"utf8");
 const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
-const {tiltGravity,accelerometerGravity,waterRest,windowMotion}=await import("data:text/javascript;base64,"+Buffer.from(js).toString("base64"));
-test("portrait tilt has the expected sign and zero at neutral",()=>{
-  assert.equal(tiltGravity(0,0,0),0);
-  assert.ok(tiltGravity(0,35,0)>.5);
-  assert.ok(tiltGravity(0,-35,0)<-.5);
-  assert.ok(Math.abs(tiltGravity(90,0,0))<1e-9);
-});
-test("orientation remaps the horizontal axis for landscape",()=>{
-  assert.ok(tiltGravity(30,0,90)>.49);
-  assert.ok(tiltGravity(30,0,270)<-.49);
-});
+const {waterRest,windowMotion}=await import("data:text/javascript;base64,"+Buffer.from(js).toString("base64"));
 test("water climbs the downhill side, remains bounded and preserves average level",()=>{
   for(const [w,h,level] of [[390,680,496],[1440,720,510],[390,420,235]]){
     for(const g of [-1,-.4,0,.4,1]){
@@ -43,11 +33,8 @@ test("long pauses reset the position without creating a false wave",()=>{
   assert.equal(resumed.horizontal,0);assert.equal(resumed.vertical,0);
 });
 
-test("accelerometer detects left and right tilt even with an upright phone",()=>{
-  assert.ok(accelerometerGravity(-4,8.9,0,0)>.4);
-  assert.ok(accelerometerGravity(4,8.9,0,0)<-.4);
-  assert.equal(accelerometerGravity(0,9.81,0,0),0);
-  assert.equal(accelerometerGravity(0,0,0,0),null);
-  assert.equal(accelerometerGravity(NaN,0,9.81,0),null);
-  assert.ok(accelerometerGravity(0,-9.81,0,90)>.99);
+test("water renderer never subscribes to phone motion or asks for sensor permission",()=>{
+  const renderer=readFileSync(new URL("../app/water.tsx",import.meta.url),"utf8");
+  assert.doesNotMatch(renderer,/deviceorientation|devicemotion|DeviceOrientationEvent|DeviceMotionEvent|requestMotionOnInteraction|phoneTilt|accelerometerGravity|tiltGravity/i);
+  assert.match(renderer,/if\(!reduce&&desktopMotion\.matches\)/);
 });

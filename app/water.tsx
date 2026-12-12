@@ -5,7 +5,7 @@ import Matter from "matter-js";
 import {projects} from "./data";
 import {sectionBuoys,drawSectionMark} from "./section-buoys";
 import {marks,accents,shortNames,realLogos} from "./marks";
-import {tiltGravity,accelerometerGravity,waterRest,windowMotion,type WindowSample} from "./ocean-motion";
+import {waterRest,windowMotion,type WindowSample} from "./ocean-motion";
 import {beginSeamFrame,chapterOrder,joinSurface,publishEdges,seamAmbient,seamDisplacement} from "./ocean-seams";
 
 /**
@@ -25,8 +25,6 @@ const FONT='"Inter","Segoe UI",system-ui,-apple-system,Arial,sans-serif';
 const clamp=(v:number,a:number,b:number)=>v<a?a:v>b?b:v;
 const NAVY="#101114";
 const BASE=process.env.NEXT_PUBLIC_BASE_PATH||"";
-// Ask at most once per loaded site session on browsers requiring a gesture.
-let motionPermissionRequested=false;
 
 export default function WaterScene({mode,title,children,className=""}:{mode:Mode;title?:string;children?:ReactNode;className?:string}){
   const wrap=useRef<HTMLDivElement>(null);
@@ -68,71 +66,10 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     let clickedBuoy="",clickedUntil=0,resumeTimer=0;
     let waveCenter=0,waveStrength=0,waveDirection=1;
 
-    // Motion is local to this browser; no sensor samples leave the page.
-    let phoneTilt=0,gravityX=0,windowX=0,windowY=0,caseDrift=0;
+    // Only desktop window movement affects gravity; phones use touch and scroll.
+    let gravityX=0,windowX=0,windowY=0,caseDrift=0;
     let lastWindow:WindowSample|null=null;
-    let tiltEnabled=false,hasOrientation=false;
-    let lastMotion=0;
-    let motionSource:"none"|"orientation"|"accelerometer"="none";
-    const mobile=navigator.maxTouchPoints>0||window.matchMedia("(any-pointer: coarse)").matches;
-    type PermissionConstructor={requestPermission?:()=>Promise<string>};
-    const orientationCtor=window.DeviceOrientationEvent as (typeof DeviceOrientationEvent & PermissionConstructor)|undefined;
-    const motionCtor=window.DeviceMotionEvent as (typeof DeviceMotionEvent & PermissionConstructor)|undefined;
-    const sensorAvailable=!!orientationCtor||!!motionCtor;
-    const screenAngle=()=>window.screen.orientation?.angle??(typeof window.orientation==="number"?window.orientation:0);
-    const receiveTilt=(value:number,source:"orientation"|"accelerometer")=>{
-      if(!tiltEnabled||disposed||!Number.isFinite(value))return;
-      // Accelerometer data is direct gravity input; orientation is a fallback.
-      phoneTilt=hasOrientation?phoneTilt*.72+value*.28:value;
-      motionSource=source;
-      hasOrientation=true;
-    };
-    const onOrientation=(e:DeviceOrientationEvent)=>{
-      if(!tiltEnabled||disposed||e.beta===null||e.gamma===null||!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;
-      if(lastMotion&&performance.now()-lastMotion<900)return;
-      receiveTilt(tiltGravity(e.beta,e.gamma,screenAngle()),"orientation");
-    };
-    const onMotion=(e:DeviceMotionEvent)=>{
-      if(!tiltEnabled||disposed)return;
-      const v=e.accelerationIncludingGravity;
-      if(!v||v.x===null||v.y===null||v.z===null)return;
-      const g=accelerometerGravity(v.x,v.y,v.z,screenAngle());
-      if(g===null)return;
-      lastMotion=performance.now();
-      receiveTilt(g,"accelerometer");
-    };
-    const stopTilt=()=>{
-      tiltEnabled=false;phoneTilt=0;hasOrientation=false;lastMotion=0;motionSource="none";
-      window.removeEventListener("deviceorientation",onOrientation);
-      window.removeEventListener("deviceorientationabsolute",onOrientation);
-      window.removeEventListener("devicemotion",onMotion);
-    };
-    const startTilt=()=>{
-      if(tiltEnabled)return;
-      tiltEnabled=true;
-      window.addEventListener("deviceorientation",onOrientation,{passive:true});
-      window.addEventListener("deviceorientationabsolute",onOrientation,{passive:true});
-      window.addEventListener("devicemotion",onMotion,{passive:true});
-    };
-    const needsPermission=typeof orientationCtor?.requestPermission==="function"||typeof motionCtor?.requestPermission==="function";
-    const requestMotionOnInteraction=()=>{
-      if(disposed||hasOrientation||motionPermissionRequested||!needsPermission)return;
-      motionPermissionRequested=true;
-      // Permission-gated browsers require an actual user gesture. Keep the
-      // page free of controls; the native prompt can appear on first interaction.
-      const requests:Promise<string>[]=[];
-      try{
-        if(orientationCtor?.requestPermission)requests.push(orientationCtor.requestPermission());
-        if(motionCtor?.requestPermission)requests.push(motionCtor.requestPermission());
-      }catch{return}
-      void Promise.allSettled(requests).then(results=>{
-        if(!disposed&&results.some(r=>r.status==="fulfilled"&&r.value==="granted"))startTilt();
-      });
-    };
-    if(mobile&&!reduce&&sensorAvailable){
-      startTilt();
-      if(needsPermission)wrapEl.addEventListener("click",requestMotionOnInteraction,{once:true});
-    }
+    const desktopMotion=window.matchMedia("(min-width: 761px) and (hover: hover) and (pointer: fine)");
     const onVisibility=()=>{
       lastWindow=null;windowX=0;windowY=0;
       if(!document.hidden){last=performance.now();acc=0}
@@ -280,8 +217,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       t+=1/60;
       ptr.vx*=.85;ptr.vy*=.85;
       // Gravity tilts the resting water surface and acts on the same Matter bodies.
-      const sensor=hasOrientation?phoneTilt:0;
-      const target=clamp(sensor*1.5+windowX+(horizontalVoyage?-scrollCurrent*.055:0),-.95,.95);
+      const target=clamp(windowX+(horizontalVoyage?-scrollCurrent*.055:0),-.95,.95);
       gravityX+=(target-gravityX)*.075;
       engine.gravity.x=gravityX*.85;
       caseDrift+=(gravityX-caseDrift)*.045;
@@ -723,7 +659,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     resize();
 
     // test hook (harmless in production): lets automated checks read scene state
-    (wrapEl as unknown as {__scene?:unknown}).__scene={clickedBuoy:()=>frameTime<clickedUntil?clickedBuoy:null,items:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,frac:i.prevFrac})),level:()=>level,selected:()=>selRef.current,boatTargets:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y-i.sail*.35})),motion:()=>({gravityX,phoneTilt,motionSource,hasOrientation,windowX,windowY,left:surf(0),right:surf(W)}),title:()=>({w:T.w,h:T.h,size:T.size,lh:T.lh,cy:T.cy,lines:T.lines,cw:T.texture.width,ch:T.texture.height,png:T.texture.toDataURL()}),peak:()=>{let m=0;for(let i=0;i<N;i++)m=Math.min(m,hg[i]);return m}};
+    (wrapEl as unknown as {__scene?:unknown}).__scene={clickedBuoy:()=>frameTime<clickedUntil?clickedBuoy:null,items:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y,frac:i.prevFrac})),level:()=>level,selected:()=>selRef.current,boatTargets:()=>items.map(i=>({slug:i.slug,x:i.body.position.x,y:i.body.position.y-i.sail*.35})),motion:()=>({gravityX,windowX,windowY,left:surf(0),right:surf(W)}),title:()=>({w:T.w,h:T.h,size:T.size,lh:T.lh,cy:T.cy,lines:T.lines,cw:T.texture.width,ch:T.texture.height,png:T.texture.toDataURL()}),peak:()=>{let m=0;for(let i=0;i<N;i++)m=Math.min(m,hg[i]);return m}};
 
     const loop=(now:number)=>{
       if(disposed)return;
@@ -739,7 +675,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
         edgeLeft=seamDisplacement(voyage,chapterIndex,now);edgeRight=seamDisplacement(voyage,chapterIndex+1,now);
         seamLeft=edgeLeft+seamAmbient(chapterIndex,reduce?0:now/1000);seamRight=edgeRight+seamAmbient(chapterIndex+1,reduce?0:now/1000);
       }
-      if(!reduce){
+      if(!reduce&&desktopMotion.matches){
         // A restored desktop browser window exposes its screen coordinates.
         // Movement of a tab within an otherwise stationary window is not exposed.
         const sample=windowMotion(lastWindow,window.screenX,window.screenY,elapsed);
@@ -747,7 +683,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
         const blend=1-Math.exp(-Math.max(0,dt)/85);
         windowX+=(sample.horizontal-windowX)*blend;
         windowY+=(sample.vertical-windowY)*blend;
-      }
+      }else{lastWindow=null;windowX=0;windowY=0}
       acc+=reduce?0:dt;let n=0;
       while(acc>=16.667&&n<3){stepPhysics();acc-=16.667;n++}
       if(acc>50)acc=0;
@@ -770,7 +706,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     if(title)void document.fonts?.ready.then(refreshTitle);
 
     return()=>{
-      disposed=true;window.clearTimeout(resumeTimer);titleObserver?.disconnect();stopTilt();wrapEl.removeEventListener("click",requestMotionOnInteraction);document.removeEventListener("visibilitychange",onVisibility);cancelAnimationFrame(raf);ro.disconnect();io.disconnect();
+      disposed=true;window.clearTimeout(resumeTimer);titleObserver?.disconnect();document.removeEventListener("visibilitychange",onVisibility);cancelAnimationFrame(raf);ro.disconnect();io.disconnect();
       canvas.removeEventListener("pointermove",onMove);canvas.removeEventListener("pointerdown",onDown);
       canvas.removeEventListener("pointerup",onUp);canvas.removeEventListener("pointercancel",onCancel);canvas.removeEventListener("pointerleave",onLeave);
       Composite.clear(engine.world,false);Engine.clear(engine);

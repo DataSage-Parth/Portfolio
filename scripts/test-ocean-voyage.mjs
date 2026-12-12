@@ -29,12 +29,34 @@ try{
   const context=await browser.newContext(mobile?{viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1}:{viewport:{width:1440,height:900},deviceScaleFactor:1});
   const page=await context.newPage(),errors=[];
   page.on("pageerror",err=>errors.push(err.message));
+  if(mobile)await page.addInitScript(()=>{
+   window.__sensorSubscriptions=[];
+   const add=window.addEventListener;
+   window.addEventListener=function(type,...args){
+    if(/^(deviceorientation|deviceorientationabsolute|devicemotion)$/.test(type))window.__sensorSubscriptions.push(type);
+    return add.call(this,type,...args);
+   };
+  });
   await page.goto(url,{waitUntil:"load"});
   await page.waitForFunction(()=>document.querySelector("#home .scene")?.__scene&&document.querySelector(".ocean-voyage")?.dataset.voyageDesktop);
   assert.deepEqual(await page.locator("[data-voyage-chapter]").evaluateAll(els=>els.map(el=>el.id)),chapters);
   assert.equal(await page.locator(".ocean-voyage").getAttribute("data-voyage-desktop"),mobile?"false":"true");
   assert.deepEqual(await page.locator("#home .scene").evaluate(el=>el.__scene.items().map(i=>i.slug)),["about","projects","achievements","resume","contact"]);
   assert.equal(await page.locator("#home .section-buoy-links a").count(),5);
+  if(mobile){
+   assert.deepEqual(await page.evaluate(()=>window.__sensorSubscriptions),[]);
+   await page.evaluate(()=>{
+    for(let i=0;i<8;i++){
+     window.dispatchEvent(new DeviceOrientationEvent("deviceorientation",{beta:30,gamma:55}));
+     window.dispatchEvent(new DeviceMotionEvent("devicemotion",{accelerationIncludingGravity:{x:-7,y:6,z:0}}));
+    }
+   });
+   await page.waitForTimeout(150);
+   assert.ok(await page.locator("#home .scene").evaluate(el=>{
+    const m=el.__scene.motion();return m.gravityX===0&&m.windowX===0&&m.windowY===0;
+   }),"Phone sensors must not move the water");
+  }
+
   const navWater=page.locator("header .navbar-water");
   assert.equal(await navWater.count(),1);
   {
