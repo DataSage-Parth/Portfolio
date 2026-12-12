@@ -54,6 +54,16 @@ try{
     const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
    });
    assert.equal(clickable,true);
+   await page.mouse.move(10,10);
+   const navStyles=await page.locator("header .navlinks a:not(.navresume)").evaluateAll(links=>links.map(el=>{
+    const s=getComputedStyle(el),r=el.getBoundingClientRect();
+    return {width:r.width,height:r.height,border:s.borderColor,radius:s.borderRadius,background:s.backgroundColor,weight:s.fontWeight};
+   }));
+   assert.equal(navStyles.length,5);
+   for(const style of navStyles)assert.deepEqual(style,navStyles[0]);
+   const resumeStyle=await page.locator("header .navresume").evaluate(el=>getComputedStyle(el).backgroundColor);
+   assert.notEqual(resumeStyle,navStyles[0].background);
+
    await page.locator("header").screenshot({path:"voyage-checks/desktop-water-navbar.png",animations:"disabled"});
   }
   const checkHeroSpacing=async()=>{
