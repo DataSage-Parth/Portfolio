@@ -3,6 +3,7 @@ import {useEffect,useRef,useState,type ReactNode} from "react";
 import Link from "next/link";
 import Matter from "matter-js";
 import {projects} from "./data";
+import {sectionBuoys,drawSectionMark} from "./section-buoys";
 import {marks,accents,shortNames,realLogos} from "./marks";
 import {tiltGravity,accelerometerGravity,waterRest,windowMotion,type WindowSample} from "./ocean-motion";
 import {beginSeamFrame,chapterOrder,joinSurface,publishEdges,seamAmbient,seamDisplacement} from "./ocean-seams";
@@ -33,7 +34,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
   const [sel,setSel]=useState<string|null>(null);
   const selRef=useRef<string|null>(null);
   selRef.current=sel;
-  const selected=projects.find(p=>p.slug===sel)||null;
+  const selected=mode==="harbor"?projects.find(p=>p.slug===sel)||null:null;
 
   useEffect(()=>{
     const onKey=(e:KeyboardEvent)=>{if(e.key==="Escape")setSel(null)};
@@ -191,7 +192,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
         Bodies.rectangle(W+30,H/2,60,H*8,{isStatic:true}),
         Bodies.rectangle(W/2,-2200,W*3,60,{isStatic:true}),
       ];
-      const sceneProjects=caseScene?[]:projects;
+      const sceneProjects=caseScene?[]:hero?sectionBuoys:projects;
       const n=sceneProjects.length;
       const r=clamp(W/(W<520?17:19),22,52);
       const bw=clamp(W/7.4,W<520?58:94,152);
@@ -206,13 +207,13 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
           ?Bodies.circle(x,y,r,{...common,density:.0009})
           :Bodies.rectangle(x,y,bw,bw*.3,{...common,density:.001,chamfer:{radius:bw*.08}});
         const img=old.get(p.slug)?.img??null;
-        return {slug:p.slug,label:shortNames[p.slug]||p.name,body,w:hero?r*2:bw,h:hero?r*2:bw*.3,r,sail:bw*.66,accent:accents[p.slug]||"#ffffff",img,hover:0,prevFrac:0};
+        return {slug:p.slug,label:hero?p.name:shortNames[p.slug]||p.name,body,w:hero?r*2:bw,h:hero?r*2:bw*.3,r,sail:bw*.66,accent:accents[p.slug]||"#ffffff",img,hover:0,prevFrac:0};
       });
       Composite.add(engine.world,[...walls,...items.map(i=>i.body)]);
     };
     const loadLogos=()=>{
       items.forEach(it=>{
-        if(it.img||!realLogos.includes(it.slug))return;
+        if(hero||it.img||!realLogos.includes(it.slug))return;
         const im=new Image();
         im.onload=()=>{it.img=im};
         im.src=`${BASE}/logos/${it.slug}.png`;
@@ -482,7 +483,7 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       ctx.strokeStyle=it.accent;ctx.lineWidth=r*.13;
       ctx.beginPath();ctx.arc(0,0,r*.93,0,Math.PI*2);ctx.stroke();
       if(it.img){ctx.save();ctx.beginPath();ctx.arc(0,0,r*.74,0,Math.PI*2);ctx.clip();ctx.drawImage(it.img,-r*.74,-r*.74,r*1.48,r*1.48);ctx.restore()}
-      else marks[it.slug]?.(ctx,r*.86,NAVY);
+      else drawSectionMark(ctx,it.slug,r*.72,NAVY);
       ctx.fillStyle="rgba(255,255,255,.65)";
       ctx.beginPath();ctx.ellipse(-r*.38,-r*.5,r*.26,r*.12,-.6,0,Math.PI*2);ctx.fill();
     };
@@ -607,10 +608,9 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
       // labels (hero buoys)
       if(hero){
         const narrowW=W<520;
-        ctx.font=`700 ${narrowW?11:12}px ${FONT}`;ctx.textAlign="center";ctx.textBaseline="middle";
+        ctx.font=`700 ${narrowW?(W<365?9:10):13}px ${FONT}`;ctx.textAlign="center";ctx.textBaseline="middle";
         for(const it of items){
-          if(narrowW&&it.hover<.3)continue;
-          const b=it.body,tw=ctx.measureText(it.label).width+18,lx=b.position.x,ly=b.position.y-it.r-18;
+          const b=it.body,tw=ctx.measureText(it.label).width+(narrowW?10:18),lx=clamp(b.position.x,tw/2+2,W-tw/2-2),ly=b.position.y-it.r-16;
           ctx.fillStyle=it.hover>.3?"rgba(255,255,255,.95)":"rgba(8,8,10,.86)";
           ctx.beginPath();ctx.roundRect(lx-tw/2,ly-11,tw,22,11);ctx.fill();
           ctx.fillStyle=it.hover>.3?NAVY:"#ffffff";ctx.fillText(it.label,lx,ly+.5);
@@ -663,7 +663,15 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     const onUp=(e:PointerEvent)=>{
       if(drag){
         const d=drag;drag=null;
-        if(d.moved<9&&performance.now()-d.t0<600)setSel(prev=>prev===d.it.slug?null:d.it.slug);
+        if(d.moved<9&&performance.now()-d.t0<600){
+          if(hero){
+            const destination=sectionBuoys.find(b=>b.slug===d.it.slug);
+            if(destination){
+              if(voyage&&destination.slug!=="resume")window.dispatchEvent(new CustomEvent("voyage:navigate",{detail:destination.slug}));
+              else window.location.assign(BASE+destination.href);
+            }
+          }else setSel(prev=>prev===d.it.slug?null:d.it.slug);
+        }
         try{canvas.releasePointerCapture(e.pointerId)}catch{}
       }
       if(e.pointerType==="touch")ptr.active=false;
@@ -727,7 +735,8 @@ export default function WaterScene({mode,title,children,className=""}:{mode:Mode
     <div ref={wrap} className={`scene scene-${mode} ${className}`}>
       <canvas ref={cv} className="scene-canvas" aria-hidden="true"/>
       {children}
-      {mode!=="case"&&<ul className="sr-only">{projects.map(p=><li key={p.slug}><Link href={"/projects/"+p.slug}>{p.name}</Link></li>)}</ul>}
+      {mode==="hero"&&<ul className="section-buoy-links" aria-label="Floating portfolio shortcuts">{sectionBuoys.map(b=><li key={b.slug}><Link href={b.href}>{b.name}</Link></li>)}</ul>}
+       {mode==="harbor"&&<ul className="sr-only">{projects.map(p=><li key={p.slug}><Link href={"/projects/"+p.slug}>{p.name}</Link></li>)}</ul>}
       {selected&&<aside className="boat-card" role="dialog" aria-label={selected.name}>
         <button className="boat-close" onClick={()=>setSel(null)} aria-label="Close project card">×</button>
         <p className="eyebrow">{selected.category}</p>

@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,type ReactNode} from "react";
 
-export const voyageIds=["home","projects","about","achievements","community","contact"] as const;
+export const voyageIds=["home","about","projects","community","achievements","contact"] as const;
 const desktopQuery="(min-width: 761px) and (hover: hover) and (pointer: fine)";
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 export default function OceanVoyage({children}:{children:ReactNode}){
@@ -44,6 +44,7 @@ export default function OceanVoyage({children}:{children:ReactNode}){
    else window.scrollTo({top:window.scrollY+panel.getBoundingClientRect().top-headerHeight(),behavior});
    schedule();return true;
   };
+  const onNavigate=(e:Event)=>go((e as CustomEvent<string>).detail,true);
   const onLocation=()=>{const id=window.location.hash.slice(1)||"home";go(id,false,true)};
   const resize=()=>{
    const old=desktop;desktop=media.matches;measure();
@@ -82,10 +83,10 @@ export default function OceanVoyage({children}:{children:ReactNode}){
   media.addEventListener("change",resize);reduced.addEventListener("change",schedule);
   track.addEventListener("scroll",schedule,{passive:true});window.addEventListener("scroll",schedule,{passive:true});
   window.addEventListener("resize",resize);window.addEventListener("popstate",onLocation);window.addEventListener("hashchange",onLocation);
-  document.addEventListener("click",click,true);track.addEventListener("wheel",wheel,{passive:false});track.addEventListener("keydown",key);
+  window.addEventListener("voyage:navigate",onNavigate);document.addEventListener("click",click,true);track.addEventListener("wheel",wheel,{passive:false});track.addEventListener("keydown",key);
   if(location.hash&&panels.some(p=>p.id===location.hash.slice(1)))requestAnimationFrame(onLocation);
   schedule();
-  return()=>{cancelAnimationFrame(raf);ro.disconnect();media.removeEventListener("change",resize);reduced.removeEventListener("change",schedule);track.removeEventListener("scroll",schedule);window.removeEventListener("scroll",schedule);window.removeEventListener("resize",resize);window.removeEventListener("popstate",onLocation);window.removeEventListener("hashchange",onLocation);document.removeEventListener("click",click,true);track.removeEventListener("wheel",wheel);track.removeEventListener("keydown",key)};
+  return()=>{cancelAnimationFrame(raf);ro.disconnect();media.removeEventListener("change",resize);reduced.removeEventListener("change",schedule);track.removeEventListener("scroll",schedule);window.removeEventListener("scroll",schedule);window.removeEventListener("resize",resize);window.removeEventListener("popstate",onLocation);window.removeEventListener("hashchange",onLocation);window.removeEventListener("voyage:navigate",onNavigate);document.removeEventListener("click",click,true);track.removeEventListener("wheel",wheel);track.removeEventListener("keydown",key)};
  },[]);
  return <div ref={trackRef} className="ocean-voyage" tabIndex={0} role="region" aria-label="Portfolio ocean journey — scroll to explore">{children}</div>
 }

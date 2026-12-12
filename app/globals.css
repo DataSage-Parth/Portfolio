@@ -372,3 +372,19 @@ main:has(>.ocean-voyage){padding-bottom:0}
 @media print{.voyage-details-trigger{display:none}}
 
 .ocean-voyage .voyage-chapter:has(.fisherman-dialogue) .voyage-details-trigger,.ocean-voyage .voyage-chapter:has(.boat-card) .voyage-details-trigger{visibility:hidden}
+
+/* The voyage shares a continuous background; mobile water softens into the
+   next chapter rather than ending against a rectangular sand/sky boundary. */
+.section-buoy-links{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.section-buoy-links:focus-within{clip-path:none;overflow:visible;width:auto;height:auto;z-index:6;inset:auto 12px 100px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;list-style:none;margin:0;padding:10px;border-radius:14px;background:#142426}
+.section-buoy-links:focus-within a{display:block;color:#e5faf4;padding:10px;border:1px solid #a5d4ca66;border-radius:8px}
+.ocean-voyage{background:#15191b}
+.ocean-voyage .voyage-chapter .fullbleed,.ocean-voyage .voyage-chapter .about-open-ocean{background:transparent}
+@media(max-width:760px),(hover:none),(pointer:coarse){
+ .ocean-voyage .voyage-chapter{--join:#20383a;--sky:#15191b;background:linear-gradient(to bottom,var(--join) 0,var(--sky) 105px,var(--sky) 55%,var(--join) 100%)}
+ .ocean-voyage #home{background:linear-gradient(to bottom,#1d2325 0,var(--sky) 55%,var(--join) 100%)}
+ .ocean-voyage .voyage-chapter:not(#contact) .scene-canvas{mask-image:linear-gradient(to bottom,transparent 0,#000 44px,#000 calc(100% - 76px),transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 44px,#000 calc(100% - 76px),transparent 100%)}
+ .ocean-voyage #home .scene-canvas{mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 76px),transparent 100%);-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 76px),transparent 100%)}
+ .ocean-voyage #contact .scene-canvas{mask-image:linear-gradient(to bottom,transparent 0,#000 44px,#000 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 44px,#000 100%)}
+ .ocean-voyage .harbor-lighthouse,.ocean-voyage .harbor-lighthouse-distant{mask-image:linear-gradient(to bottom,transparent 0,#000 44px,#000 calc(100% - 76px),transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 44px,#000 calc(100% - 76px),transparent 100%)}
+}

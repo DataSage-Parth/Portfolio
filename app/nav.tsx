@@ -2,7 +2,7 @@
 import Link from "next/link";
 import {useEffect,useState} from "react";
 import {usePathname} from "next/navigation";
-const links=[{href:"/projects",label:"Projects",boat:true},{href:"/about",label:"About"},{href:"/achievements",label:"Achievements"},{href:"/community",label:"Community"},{href:"/contact",label:"Contact"}];
+const links=[{href:"/about",label:"About"},{href:"/projects",label:"Projects",boat:true},{href:"/community",label:"Community"},{href:"/achievements",label:"Achievements"},{href:"/contact",label:"Contact"}];
 export default function NavLinks(){
   const path=(usePathname()||"/").replace(/\/$/,"")||"/";
   const [chapter,setChapter]=useState("home");

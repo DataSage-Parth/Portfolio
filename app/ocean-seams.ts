@@ -3,7 +3,7 @@
 type Sample={left:number;right:number;time:number};
 type Network={frame:number;prior:Map<number,Sample>;pending:Map<number,Sample>};
 const networks=new WeakMap<HTMLElement,Network>();
-export const chapterOrder=["home","projects","about","achievements","community","contact"];
+export const chapterOrder=["home","about","projects","community","achievements","contact"];
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 export function beginSeamFrame(root:HTMLElement,frame:number){
  let n=networks.get(root);

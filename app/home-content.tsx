@@ -11,7 +11,7 @@ export default function HomeContent({journey=false}:{journey?:boolean}={}){
    <h1 className="sr-only">Parth Sharma</h1>
    <div className="hero-sub">
     <p>IIT Madras data science student building developer tools, learning platforms and community products.</p>
-    <p className="hint"><span className="hint-mouse">Move your cursor over the water to pull the tide · grab a logo to set sail, click it to open</span><span className="hint-touch">Tap a logo to open it · touch the water to make waves</span></p>
+    <p className="hint"><span className="hint-mouse">Move your cursor over the water to pull the tide · grab a buoy to set sail, click it to explore</span><span className="hint-touch">Tap a buoy to explore · touch the water to make waves</span></p>
    </div>
    <div className="hero-cta">
     <Link className="button" href="/projects">Explore the harbor →</Link>

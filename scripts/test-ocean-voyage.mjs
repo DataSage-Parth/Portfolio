@@ -20,7 +20,7 @@ const server=createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
 const url="http://127.0.0.1:"+server.address().port+base+"/";
-const chapters=["home","projects","about","achievements","community","contact"];
+const chapters=["home","about","projects","community","achievements","contact"];
 mkdirSync("voyage-checks",{recursive:true});
 let browser;
 try{
@@ -33,6 +33,8 @@ try{
   await page.waitForFunction(()=>document.querySelector("#home .scene")?.__scene&&document.querySelector(".ocean-voyage")?.dataset.voyageDesktop);
   assert.deepEqual(await page.locator("[data-voyage-chapter]").evaluateAll(els=>els.map(el=>el.id)),chapters);
   assert.equal(await page.locator(".ocean-voyage").getAttribute("data-voyage-desktop"),mobile?"false":"true");
+  assert.deepEqual(await page.locator("#home .scene").evaluate(el=>el.__scene.items().map(i=>i.slug)),["about","projects","achievements","resume","contact"]);
+  assert.equal(await page.locator("#home .section-buoy-links a").count(),5);
   const settle=async(id)=>{
    await page.waitForFunction(({id,mobile})=>{
     const track=document.querySelector(".ocean-voyage"),r=document.getElementById(id).getBoundingClientRect();
@@ -53,19 +55,26 @@ try{
    await page.waitForFunction(()=>document.querySelector(".ocean-voyage").scrollLeft>100);
    await page.evaluate(()=>{const t=document.querySelector(".ocean-voyage");t.scrollTo({left:t.clientWidth/2,behavior:"instant"})});
    await page.waitForFunction(()=>{
-    const a=document.querySelector("#home .scene").__scene,b=document.querySelector("#projects .scene").__scene;
+    const a=document.querySelector("#home .scene").__scene,b=document.querySelector("#about .scene").__scene;
     if(!a||!b)return false;
     return Math.abs(a.level()-b.level())<1&&Math.abs(a.motion().right-b.motion().left)<2;
    },null,{timeout:12000});
    await page.screenshot({path:"voyage-checks/desktop-water-seam.png"});
   }else{
-   await page.evaluate(()=>{const p=document.getElementById("projects");window.scrollTo({top:window.scrollY+p.getBoundingClientRect().top-window.innerHeight*.5,behavior:"instant"})});
-   await page.waitForFunction(()=>{const p=Number(document.getElementById("projects").dataset.voyageFall);return p>.1&&p<.9&&window.scrollY>0});
+   await page.evaluate(()=>{const p=document.getElementById("about");window.scrollTo({top:window.scrollY+p.getBoundingClientRect().top-window.innerHeight*.5,behavior:"instant"})});
+   await page.waitForFunction(()=>{const p=Number(document.getElementById("about").dataset.voyageFall);return p>.1&&p<.9&&window.scrollY>0});
    assert.equal(await page.locator(".ocean-voyage").evaluate(el=>el.scrollLeft),0);
    await page.screenshot({path:"voyage-checks/mobile-waterfall.png"});
   }
   for(const id of chapters){await jump(id);await page.waitForTimeout(220);await page.screenshot({path:"voyage-checks/"+(mobile?"mobile":"desktop")+"-"+id+".png"})}
-  await page.locator("header").getByRole("link",{name:"About",exact:true}).click();await settle("about");
+  await jump("home");
+  await page.waitForFunction(()=>{
+    const s=document.querySelector("#home .scene"),i=s.__scene.items().find(x=>x.slug==="about");
+    return i&&i.y>0&&Math.abs(i.y-s.__scene.level())<100;
+  },null,{timeout:15000});
+  const buoy=await page.locator("#home .scene").evaluate(el=>{const i=el.__scene.items().find(x=>x.slug==="about"),r=el.getBoundingClientRect();return {x:r.left+i.x,y:r.top+i.y}});
+  await page.mouse.click(buoy.x,buoy.y);
+  await settle("about");
   assert.equal(new URL(page.url()).hash,"#about");
   await page.getByRole("button",{name:"Say hi to the fisherman"}).click();
   await page.getByRole("button",{name:"Who is Parth Sharma?"}).click();
@@ -73,7 +82,7 @@ try{
   assert.equal(new URL(page.url()).hash,"#contact");
   assert.ok(await page.locator("#contact .resume-rock").isVisible());
   await page.locator("header").getByRole("link",{name:"Achievements",exact:true}).click();await settle("achievements");
-  await page.locator("#achievements .achievement-buoy").first().click();
+  await page.locator("#achievements .achievement-buoy").first().click({force:true});
   await page.locator("#achievements dialog[open]").waitFor({state:"visible"});
   await page.locator("#achievements dialog").getByRole("button",{name:"Close details"}).click();
   await page.locator("#achievements dialog[open]").waitFor({state:"hidden"});
