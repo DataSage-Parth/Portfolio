@@ -464,8 +464,19 @@ body:has(.voyage-overlay[open]){overflow:hidden}
  .ocean-header .navlinks a.navresume{padding:5px 7px;margin:0}
  .ocean-header .navlinks a:focus-visible{outline-offset:-2px}
 }
-/* At very narrow phone widths keep the full labels, in two compact rows. */
+/* Always keep the navigation on one row, even on narrow phones.
+   Compact labels fit small screens; scrolling is only a fallback for enlarged fonts. */
+.nav-label-short{display:none}
+@media(max-width:760px){
+ .ocean-header .navlinks{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+ .ocean-header .navlinks a{flex:1 0 auto;min-width:max-content}
+}
 @media(max-width:374px){
- .ocean-header .navlinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 4px}
- .ocean-header .navlinks a{font-size:12px}
+ .ocean-header>.nav{padding-inline:6px}
+ .ocean-header .navlinks{gap:1px}
+ .ocean-header .navlinks a{font-size:clamp(10px,3.15vw,11px)}
+ .ocean-header .navlinks a:not(.navresume){padding-inline:2px}
+ .ocean-header .navlinks a.navresume{padding-inline:5px}
+ .nav-label-full{display:none}
+ .nav-label-short{display:inline}
 }

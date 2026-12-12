@@ -85,17 +85,21 @@ try{
    assert.notEqual(resumeStyle,navStyles[0].background);
 
    if(mobile){
-    for(const width of [320,360,375,390,430]){
+    for(const width of [320,360,374,375,390,430]){
      await page.setViewportSize({width,height:844});
      await page.waitForFunction(()=>{
       const nav=document.querySelector("header .navlinks");
       if(!nav||nav.scrollWidth>nav.clientWidth+1)return false;
-      return [...nav.querySelectorAll("a")].every(el=>{
+      const links=[...nav.querySelectorAll("a")];
+      const row=links[0]?.getBoundingClientRect().top;
+      return links.length===6&&links.every(el=>{
        const r=el.getBoundingClientRect();
-       return r.left>=0&&r.right<=window.innerWidth+1&&r.height>=44&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
-      });
+       return Math.abs(r.top-row)<1&&r.left>=0&&r.right<=window.innerWidth+1&&r.height>=44&&el.scrollWidth<=el.clientWidth+1&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      })&&links.slice(1).every((el,i)=>el.getBoundingClientRect().left>=links[i].getBoundingClientRect().right-1);
+
      },null,{timeout:8000});
      assert.equal(await page.locator("header .navlinks a").count(),6);
+     if(width===320||width===374)await page.locator("header").screenshot({path:"voyage-checks/mobile-navbar-"+width+".png",animations:"disabled"});
     }
     await page.setViewportSize({width:390,height:844});
    }

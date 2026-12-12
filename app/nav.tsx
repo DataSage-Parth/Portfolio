@@ -10,7 +10,7 @@ export default function NavLinks(){
   return <div className="navlinks">
     {links.map(l=>{
       const active=path==="/"?chapter===l.href.slice(1):path===l.href||path.startsWith(l.href+"/");
-      return <Link key={l.href} href={"/#"+l.href.slice(1)} scroll={false} className={(l.boat?"navboat ":"")+(active?"active":"")} aria-current={active?(path==="/"?"location":"page"):undefined}>{l.boat&&<span aria-hidden="true"></span>}{l.label}</Link>;
+      return <Link key={l.href} href={"/#"+l.href.slice(1)} scroll={false} className={(l.boat?"navboat ":"")+(active?"active":"")} aria-label={l.label} aria-current={active?(path==="/"?"location":"page"):undefined}>{l.boat&&<span aria-hidden="true"></span>}{l.label==="Achievements"?<><span className="nav-label-full" aria-hidden="true">Achievements</span><span className="nav-label-short" aria-hidden="true">Awards</span></>:l.label}</Link>;
     })}
     <Link className={"navresume"+(path==="/resume"?" active":"")} href="/resume" aria-current={path==="/resume"?"page":undefined}>Résumé</Link>
   </div>;
