@@ -490,7 +490,7 @@ body:has(.voyage-overlay[open]){overflow:hidden}
 }
 @media(max-width:410px){
  .ocean-header>.nav{padding-inline:5px}
- .ocean-header .navlinks{grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1fr) minmax(0,1.05fr)}
+ .ocean-header .navlinks{grid-template-columns:minmax(0,.75fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.95fr) minmax(0,1fr)}
  .nav-label-full{display:none}
  .nav-label-short{display:inline}
 }
