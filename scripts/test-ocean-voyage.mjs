@@ -98,8 +98,8 @@ try{
    if(mobile){
     for(const width of [320,360,374,375,390,430]){
      await page.setViewportSize({width,height:844});
-     await page.waitForFunction(()=>{
-      const nav=document.querySelector("header .navlinks");
+     try{await page.waitForFunction(()=>{
+       const nav=document.querySelector("header .navlinks");
       if(!nav||nav.scrollWidth>nav.clientWidth+1)return false;
       const links=[...nav.querySelectorAll("a")];
       const row=links[0]?.getBoundingClientRect().top;
@@ -108,8 +108,11 @@ try{
        return Math.abs(r.top-row)<1&&r.left>=0&&r.right<=window.innerWidth+1&&r.height>=44&&el.scrollWidth<=el.clientWidth+1&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
       })&&links.slice(1).every((el,i)=>el.getBoundingClientRect().left>=links[i].getBoundingClientRect().right-1);
 
-     },null,{timeout:8000});
-     assert.equal(await page.locator("header .navlinks a").count(),6);
+     },null,{timeout:8000});}catch(error){
+       console.error("Mobile navbar geometry at "+width,await page.locator("header .navlinks, header .navlinks a").evaluateAll(els=>els.map(el=>({label:el.textContent,rect:el.getBoundingClientRect().toJSON(),scroll:el.scrollWidth,client:el.clientWidth,font:getComputedStyle(el).fontSize}))));
+       throw error;
+      }
+      assert.equal(await page.locator("header .navlinks a").count(),6);
      if(width===320||width===374)await page.locator("header").screenshot({path:"voyage-checks/mobile-navbar-"+width+".png",animations:"disabled"});
     }
     await page.setViewportSize({width:390,height:844});

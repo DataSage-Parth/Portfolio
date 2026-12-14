@@ -480,3 +480,17 @@ body:has(.voyage-overlay[open]){overflow:hidden}
  .nav-label-full{display:none}
  .nav-label-short{display:inline}
 }
+
+/* Fit all six navigation links on narrow mobile screens. */
+@media(max-width:760px){
+ .ocean-header>.nav{width:100%;box-sizing:border-box;min-width:0}
+ .ocean-header .navlinks{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1.35fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:1px;overflow:visible;min-width:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ .ocean-header .navlinks a{width:100%;min-width:0;min-height:44px;font-size:clamp(10px,2.75vw,12px)}
+ .ocean-header .navlinks a:not(.navresume),.ocean-header .navlinks a.navresume{padding-inline:1px}
+}
+@media(max-width:410px){
+ .ocean-header>.nav{padding-inline:5px}
+ .ocean-header .navlinks{grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1fr) minmax(0,1.05fr)}
+ .nav-label-full{display:none}
+ .nav-label-short{display:inline}
+}
