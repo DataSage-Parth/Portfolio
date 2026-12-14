@@ -494,3 +494,6 @@ body:has(.voyage-overlay[open]){overflow:hidden}
  .nav-label-full{display:none}
  .nav-label-short{display:inline}
 }
+
+/* Reuse the same wave mark as the browser favicon. */
+.ocean-header img.brandmark{display:block;flex:0 0 28px;width:28px;height:28px;object-fit:contain;background:transparent;border-radius:0}

@@ -38,6 +38,13 @@ try{
    };
   });
   await page.goto(url,{waitUntil:"load"});
+  const icon=page.locator('link[rel="icon"][href="/assets/wave-logo.png"]');
+  assert.equal(await icon.count(),1);
+  const logo=page.locator("header img.brandmark");
+  assert.equal(await logo.getAttribute("src"),"/assets/wave-logo.png");
+  assert.ok(await logo.evaluate(el=>el.complete&&el.naturalWidth===96&&el.naturalHeight===96));
+  assert.ok((await page.request.get(url+"assets/wave-logo.png")).ok());
+
   assert.equal(await page.locator('meta[property="og:url"]').getAttribute("content"),"https://parthsharma.is-a.dev/");
   assert.equal(await page.locator('meta[property="og:image"]').getAttribute("content"),"https://parthsharma.is-a.dev/assets/og-ocean-v1.png");
   assert.ok((await page.request.get(url+"robots.txt")).ok());
