@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
 import {profile} from "./data";
-const site="https://datasage-parth.github.io/Portfolio/";
+const site="https://parthsharma.is-a.dev/";
 const shareTitle="Hey, sailor! Let’s dive into my portfolio.";
 const shareDescription="Explore Parth Sharma’s little corner of the ocean — software, open-source projects and stories from IIT Madras.";
 const shareImage=site+"assets/og-ocean-v1.png";

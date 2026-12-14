@@ -4,7 +4,7 @@ import {createServer} from "node:http";
 import {createReadStream,existsSync,statSync,mkdirSync} from "node:fs";
 import {resolve,extname,join,sep} from "node:path";
 
-const root=resolve("out"),base=process.env.GITHUB_ACTIONS==="true"?"/Portfolio":"";
+const root=resolve("out"),base="";
 const mime={".html":"text/html; charset=utf-8",".js":"application/javascript",".css":"text/css",".json":"application/json",".txt":"text/plain; charset=utf-8",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp",".svg":"image/svg+xml",".pdf":"application/pdf",".woff2":"font/woff2",".ico":"image/x-icon"};
 const server=createServer((req,res)=>{
  try{
@@ -38,6 +38,12 @@ try{
    };
   });
   await page.goto(url,{waitUntil:"load"});
+  assert.equal(await page.locator('meta[property="og:url"]').getAttribute("content"),"https://parthsharma.is-a.dev/");
+  assert.equal(await page.locator('meta[property="og:image"]').getAttribute("content"),"https://parthsharma.is-a.dev/assets/og-ocean-v1.png");
+  assert.ok((await page.request.get(url+"robots.txt")).ok());
+  assert.match(await (await page.request.get(url+"sitemap.xml")).text(),/https:\/\/parthsharma\.is-a\.dev\//);
+  assert.equal(await page.locator('script[src*="/Portfolio/"],link[href*="/Portfolio/_next/"]').count(),0);
+
   assert.equal(await page.locator('meta[property="og:title"]').getAttribute("content"),"Hey, sailor! Let’s dive into my portfolio.");
   assert.match(await page.locator('meta[property="og:image"]').getAttribute("content"),/\/assets\/og-ocean-v1\.png$/);
   assert.equal(await page.locator('meta[name="twitter:title"]').getAttribute("content"),"Hey, sailor! Let’s dive into my portfolio.");
