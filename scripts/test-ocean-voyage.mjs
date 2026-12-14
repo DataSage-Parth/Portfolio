@@ -229,6 +229,11 @@ try{
   assert.equal(await page.locator(".voyage-overlay h1").first().textContent(),"Wayfinder");
   await page.locator(".voyage-overlay").getByRole("button",{name:"Architecture",exact:true}).click({force:true});
   await page.locator(".voyage-overlay .case-architecture").waitFor({state:"visible"});
+  assert.equal(await page.locator(".voyage-overlay .architecture-steps > li").count(),4);
+  assert.ok(await page.locator(".voyage-overlay .architecture-example").isVisible());
+  assert.equal(await page.locator(".voyage-overlay .architecture-technical").getAttribute("open"),null);
+  assert.ok(await page.locator(".voyage-overlay").getByText("Explore and request a trek",{exact:true}).isVisible());
+
   await page.locator(".voyage-overlay").getByRole("link",{name:"Next project"}).click();
   await page.locator('.voyage-overlay[data-overlay="project:vivavault"][open]').waitFor({state:"visible"});
   assert.equal(page.url(),url);

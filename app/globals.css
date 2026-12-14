@@ -497,3 +497,33 @@ body:has(.voyage-overlay[open]){overflow:hidden}
 
 /* Reuse the same wave mark as the browser favicon. */
 .ocean-header img.brandmark{display:block;flex:0 0 28px;width:28px;height:28px;object-fit:contain;background:transparent;border-radius:0}
+
+/* Plain-language project architecture: compact, readable, mobile-first. */
+.architecture-story{display:block;min-width:0}
+.architecture-story .architecture-intro{font-size:16px;line-height:1.65;color:#e0efec;margin:0 0 22px}
+.architecture-section-heading{font-size:18px;margin:0 0 13px;color:#effaf7}
+.architecture-story .architecture-steps{list-style:none;padding:0;margin:0 0 22px;display:flex;flex-direction:column;gap:10px}
+.architecture-steps>li{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr);align-items:start;gap:13px;margin:0;padding:15px 16px;border:1px solid #a0d6cc26;border-radius:14px;background:#233234}
+.architecture-number{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#b8e7db;color:#153332;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
+.architecture-step-copy{min-width:0}
+.architecture-step-copy h4{font-size:16px;line-height:1.35;margin:0 0 5px;color:#f0f8f6}
+.architecture-step-copy p{font-size:14px;line-height:1.6;margin:0 0 7px;color:#d4e4e1}
+.architecture-tech{display:inline-block;font-size:11px;line-height:1.45;color:#afcfca;font-weight:600;overflow-wrap:anywhere}
+.architecture-example{padding:16px 18px;border-left:2px solid #98d9cc;background:#18292b;border-radius:0 12px 12px 0;margin:0 0 20px}
+.architecture-example h3{font-size:15px;color:#e7f7f2;margin:0 0 6px}
+.architecture-example p{font-size:14px;line-height:1.65;margin:0 0 16px;color:#d0e2de}
+.architecture-example p:last-child{margin-bottom:0}
+.architecture-story .architecture-technical{border:1px solid #a0d6cc26;border-radius:12px;padding:0 14px;margin:0}
+.architecture-technical summary{padding:13px 0;cursor:pointer;color:#d4e8e3;font-weight:600;font-size:14px}
+.architecture-technical-content{padding:0 0 14px;color:#d0e2de;overflow-wrap:anywhere}
+.architecture-technical-content li{font-size:13px;line-height:1.6;margin:0 0 7px}
+.architecture-source-links{display:flex;flex-wrap:wrap;gap:12px;font-size:13px}
+.architecture-source-links a{color:#b5e8db;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:480px){
+ .architecture-story .architecture-intro{font-size:15px;margin-bottom:18px}
+ .architecture-steps>li{grid-template-columns:30px minmax(0,1fr);gap:10px;padding:12px 10px}
+ .architecture-number{width:28px;height:28px;border-radius:8px;font-size:11px}
+ .architecture-step-copy h4{font-size:15px}
+ .architecture-step-copy p{font-size:13px}
+ .architecture-example{padding:13px}
+}
