@@ -92,9 +92,9 @@ export default function AchievementsContent({journey=false}:{journey?:boolean}={
        </details>:<p className="certificate-status">Certificate received · PDF upload pending</p>}
       </div>:<>{a.title.includes("Cynthia")&&<><div className="achievement-certificate">
        <p className="certificate-description">First Runner-up · Cynthia’s Gauntlet · Team DATA_CULT · 2026.</p>
-       {hasDocument("cynthia-gauntlet-certificate.pdf")&&<details className="certificate-disclosure"><summary>View certificate</summary>
-        <p><a href={documentUrl("cynthia-gauntlet-certificate.pdf")} target="_blank" rel="noopener noreferrer">Open certificate PDF ↗</a></p>
-        <div className="actions"><a className="button secondary" href={documentUrl("cynthia-gauntlet-certificate.pdf")} download="Parth_Cynthia_Gauntlet_Certificate.pdf">Download certificate ↓</a></div>
+       {hasDocument("Parth(1).pdf")&&<details className="certificate-disclosure"><summary>View certificate</summary>
+        <p><a href={documentUrl("Parth(1).pdf")} target="_blank" rel="noopener noreferrer">Open certificate PDF ↗</a></p>
+        <div className="actions"><a className="button secondary" href={documentUrl("Parth(1).pdf")} download="Parth_Cynthia_Gauntlet_Certificate.pdf">Download certificate ↓</a></div>
        </details>}
       </div><Link className="button secondary" href="/projects/cynthia-gauntlet">Explore the hackathon project →</Link></>}</>}
      </div>
