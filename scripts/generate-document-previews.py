@@ -10,7 +10,7 @@ public = root / "public"
 output = public / "document-previews"
 output.mkdir(exist_ok=True)
 manifest = {}
-documents = {"resume": "Parth_Sharma_Resume.pdf", "singing": "PRDX26P-W-0062.pdf"}
+documents = {"resume": "Parth_Sharma_Resume.pdf", "singing": "PRDX26P-W-0062.pdf", "hackathon": "Parth.pdf"}
 for key, filename in documents.items():
     source = public / filename
     if not source.is_file():
