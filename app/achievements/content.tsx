@@ -20,6 +20,7 @@ const singingCertificate="PRDX26P-W-0062.pdf";
 export default function AchievementsContent({journey=false}:{journey?:boolean}={}){
  const certificatePresent=hasDocument(singingCertificate);
  const certificatePages=previewPages("singing");
+ const hackathonPages=previewPages("hackathon");
   const scene=<><div className="fullbleed open-ocean achievements-open-ocean">
    <WaterScene mode="case" className="achievements-sea">
     <div className="wrap story-intro achievements-intro ocean-hero-copy">
@@ -93,7 +94,7 @@ export default function AchievementsContent({journey=false}:{journey?:boolean}={
       </div>:<>{a.title.includes("Cynthia")&&<><div className="achievement-certificate">
        <p className="certificate-description">First Runner-up · Cynthia’s Gauntlet · Team DATA_CULT · 2026.</p>
        {hasDocument("Parth.pdf")&&<details className="certificate-disclosure"><summary>View certificate</summary>
-        <p><a href={documentUrl("Parth.pdf")} target="_blank" rel="noopener noreferrer">Open certificate PDF ↗</a></p>
+        {hackathonPages.length>0?<DocumentPreview pages={hackathonPages} label="Cynthia’s Gauntlet first runner-up certificate"/>:<p><a href={documentUrl("Parth.pdf")} target="_blank" rel="noopener noreferrer">Open certificate PDF ↗</a></p>}
         <div className="actions"><a className="button secondary" href={documentUrl("Parth.pdf")} download="Parth_Cynthia_Gauntlet_Certificate.pdf">Download certificate ↓</a></div>
        </details>}
       </div><Link className="button secondary" href="/projects/cynthia-gauntlet">Explore the hackathon project →</Link></>}</>}
