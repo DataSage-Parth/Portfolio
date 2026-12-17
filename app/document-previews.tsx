@@ -2,7 +2,7 @@ import {existsSync,readFileSync} from "node:fs";
 import {join} from "node:path";
 import Image from "next/image";
 
-type DocumentKey="resume"|"singing";
+type DocumentKey="resume"|"singing"|"hackathon";
 type PreviewPage={file:string;width:number;height:number};
 type PreviewManifest=Partial<Record<DocumentKey,PreviewPage[]>>;
 const base=process.env.NEXT_PUBLIC_BASE_PATH||"";
